@@ -9,6 +9,7 @@ import math
 import unittest
 
 from python_proptest import Gen, assume, example, for_all, note, settings
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestDecoratorAPIExamples(unittest.TestCase):
@@ -159,7 +160,7 @@ class TestDecoratorAPIExamples(unittest.TestCase):
         num_cases = 0
 
         @for_all(Gen.int())
-        @settings(num_runs=50)
+        @settings(num_runs=RUN_COUNTS["documentation_settings"])
         def test_with_custom_settings(x: int):
             """Test with custom settings"""
             assert isinstance(x, int)
@@ -168,7 +169,7 @@ class TestDecoratorAPIExamples(unittest.TestCase):
 
         # Run the test
         test_with_custom_settings()
-        assert num_cases == 50
+        assert num_cases == RUN_COUNTS["documentation_settings"]
 
     def test_assume_function(self):
         """Test the assume() function for conditional testing."""

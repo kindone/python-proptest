@@ -8,6 +8,7 @@ and serve as both documentation and tests.
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestBasicProperties(unittest.TestCase):
@@ -23,7 +24,7 @@ class TestBasicProperties(unittest.TestCase):
             property_func,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -38,7 +39,7 @@ class TestBasicProperties(unittest.TestCase):
             Gen.int(min_value=0, max_value=10),
             Gen.int(min_value=0, max_value=10),
             Gen.int(min_value=0, max_value=10),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -52,7 +53,7 @@ class TestBasicProperties(unittest.TestCase):
             property_func,
             Gen.str(min_length=0, max_length=10),
             Gen.str(min_length=0, max_length=10),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -68,7 +69,7 @@ class TestBasicProperties(unittest.TestCase):
             property_func,
             Gen.list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
             Gen.int(min_value=0, max_value=10),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -90,7 +91,7 @@ class TestBasicProperties(unittest.TestCase):
                 min_size=0,
                 max_size=5,
             ),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -106,7 +107,9 @@ class TestFailingProperties(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=0, max_value=200), num_runs=100
+                property_func,
+                Gen.int(min_value=0, max_value=200),
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # The error should contain information about the failing input
@@ -122,7 +125,9 @@ class TestFailingProperties(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.str(min_length=0, max_length=10), num_runs=100
+                property_func,
+                Gen.str(min_length=0, max_length=10),
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # The error should contain information about the failing input
@@ -143,7 +148,7 @@ class TestGeneratorCombinators(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.int(min_value=1, max_value=100).map(lambda n: f"Number: {n}"),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -156,7 +161,7 @@ class TestGeneratorCombinators(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100).filter(lambda x: x % 2 == 0),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -173,7 +178,7 @@ class TestGeneratorCombinators(unittest.TestCase):
                 Gen.str(min_length=1, max_length=3),
                 Gen.bool(),
             ),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -188,7 +193,7 @@ class TestGeneratorCombinators(unittest.TestCase):
             Gen.int(min_value=1, max_value=5).flat_map(
                 lambda length: Gen.str(min_length=length, max_length=length)
             ),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -206,16 +211,16 @@ class TestReproducibleTests(unittest.TestCase):
         result1 = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
 
         # Run again with the same seed
         result2 = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
 
         assert result1 is True
@@ -228,7 +233,10 @@ class TestReproducibleTests(unittest.TestCase):
             return isinstance(x, int)
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10, seed=12345
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["reproducibility"],
         )
         assert result is True
 
@@ -265,7 +273,9 @@ class TestComplexProperties(unittest.TestCase):
             ),
         )
 
-        result = run_for_all(property_func, nested_gen, num_runs=100)
+        result = run_for_all(
+            property_func, nested_gen, num_runs=RUN_COUNTS["failure_search"]
+        )
         assert result is True
 
     def test_mathematical_properties(self):
@@ -279,6 +289,6 @@ class TestComplexProperties(unittest.TestCase):
             property_func,
             Gen.int(min_value=-100, max_value=100),
             Gen.int(min_value=-100, max_value=100),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True

@@ -16,6 +16,7 @@ from python_proptest import (
     run_property_test,
     settings,
 )
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestDecoratorAPI(unittest.TestCase):
@@ -129,7 +130,10 @@ class TestDecoratorAPI(unittest.TestCase):
         """Test @for_all decorator with @settings."""
 
         @for_all(Gen.int())
-        @settings(num_runs=50, seed=42)
+        @settings(
+            num_runs=RUN_COUNTS["decorator_failure_guard"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def test_with_custom_settings(x: int):
             """Test with custom settings."""
             assert isinstance(x, int)
@@ -145,8 +149,8 @@ class TestDecoratorAPI(unittest.TestCase):
 
         @for_all(Gen.int())
         @settings(
-            num_runs=3,
-            seed=42,
+            num_runs=RUN_COUNTS["decorator_lifecycle_settings"],
+            seed=RANDOM_SEEDS["compatibility"],
             max_duration_ms=1000,
             on_startup=lambda: startup_calls.append("start"),
             on_cleanup=lambda: cleanup_calls.append("cleanup"),
@@ -157,16 +161,19 @@ class TestDecoratorAPI(unittest.TestCase):
 
         test_with_lifecycle_settings()
 
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(len(startup_calls), 3)
-        self.assertEqual(len(cleanup_calls), 3)
+        self.assertEqual(len(calls), RUN_COUNTS["decorator_lifecycle_settings"])
+        self.assertEqual(len(startup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
+        self.assertEqual(len(cleanup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
 
     def test_settings_with_invalid_parameter(self):
         """Test @settings rejects unsupported parameters."""
 
         with self.assertRaises(ValueError) as context:
 
-            @settings(num_runs=50, max_iterations=1000)  # max_iterations is invalid
+            @settings(
+                num_runs=RUN_COUNTS["decorator_failure_guard"],
+                max_iterations=1000,
+            )
             @for_all(Gen.int())
             def test_invalid_setting(x: int):
                 assert isinstance(x, int)
@@ -179,7 +186,11 @@ class TestDecoratorAPI(unittest.TestCase):
 
         with self.assertRaises(ValueError) as context:
 
-            @settings(num_runs=50, timeout=30, max_retries=5)  # multiple invalid
+            @settings(
+                num_runs=RUN_COUNTS["decorator_failure_guard"],
+                timeout=30,
+                max_retries=5,
+            )
             @for_all(Gen.int())
             def test_invalid_settings(x: int):
                 assert isinstance(x, int)

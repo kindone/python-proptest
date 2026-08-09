@@ -5,39 +5,33 @@ This module tests that the weighted selection algorithms produce values
 with probabilities close to the designated weights over many runs.
 """
 
-import random
 import unittest
 from collections import Counter
 from typing import Any, Dict, List
 
 from python_proptest import Gen
+from tests_api.support.profiles import (
+    SAMPLE_COUNTS,
+    STATISTICS,
+    sample_probabilities,
+    sample_values,
+)
 
 
 class TestWeightedStatistics(unittest.TestCase):
     """Test statistical properties of weighted selection."""
 
-    def setUp(self):
-        """Set up test fixtures."""
-        # Use a fixed seed for reproducible tests
-        random.seed(42)
-
-    def _generate_samples(self, generator, num_samples: int = 10000) -> List[Any]:
+    def _generate_samples(
+        self,
+        generator,
+        num_samples: int = SAMPLE_COUNTS["weighted_distribution"],
+    ) -> List[Any]:
         """Generate many samples from a generator for statistical analysis."""
-        import random
-
-        rng = random.Random(42)  # Use fixed seed for reproducibility
-        samples = []
-        for _ in range(num_samples):
-            # Generate directly from the generator
-            shrinkable = generator.generate(rng)
-            samples.append(shrinkable.value)
-        return samples
+        return sample_values(generator, num_samples)
 
     def _calculate_probabilities(self, samples: List[Any]) -> Dict[Any, float]:
         """Calculate empirical probabilities from samples."""
-        counter = Counter(samples)
-        total = len(samples)
-        return {value: count / total for value, count in counter.items()}
+        return sample_probabilities(samples)
 
     def _chi_square_test(
         self, observed: Dict[Any, int], expected: Dict[Any, float], total_samples: int
@@ -52,7 +46,10 @@ class TestWeightedStatistics(unittest.TestCase):
         return chi_square
 
     def _is_probability_close(
-        self, actual: float, expected: float, tolerance: float = 0.05
+        self,
+        actual: float,
+        expected: float,
+        tolerance: float = STATISTICS["probability_tolerance"],
     ) -> bool:
         """Check if actual probability is close to expected within tolerance."""
         return abs(actual - expected) <= tolerance
@@ -67,7 +64,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate many samples
-        samples = self._generate_samples(char_gen, num_samples=10000)
+        samples = self._generate_samples(char_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that probabilities are close to expected
@@ -102,7 +99,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate many samples
-        samples = self._generate_samples(weighted_gen, num_samples=10000)
+        samples = self._generate_samples(weighted_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that probabilities are close to expected
@@ -132,7 +129,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate many samples
-        samples = self._generate_samples(mixed_gen, num_samples=10000)
+        samples = self._generate_samples(mixed_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that probabilities are close to expected
@@ -159,7 +156,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate many samples
-        samples = self._generate_samples(mixed_gen, num_samples=10000)
+        samples = self._generate_samples(mixed_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that probabilities are close to expected
@@ -182,7 +179,7 @@ class TestWeightedStatistics(unittest.TestCase):
         equal_gen = Gen.element_of("A", "B", "C", "D")
 
         # Generate many samples
-        samples = self._generate_samples(equal_gen, num_samples=10000)
+        samples = self._generate_samples(equal_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that all probabilities are close to 0.25 (1/4)
@@ -200,7 +197,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate many samples
-        samples = self._generate_samples(equal_gen, num_samples=10000)
+        samples = self._generate_samples(equal_gen)
         probabilities = self._calculate_probabilities(samples)
 
         # Check that all probabilities are close to 0.25 (1/4)
@@ -221,7 +218,7 @@ class TestWeightedStatistics(unittest.TestCase):
         )
 
         # Generate samples
-        num_samples = 10000
+        num_samples = SAMPLE_COUNTS["weighted_distribution"]
         samples = self._generate_samples(gen, num_samples=num_samples)
         observed_counts = Counter(samples)
 
@@ -235,7 +232,7 @@ class TestWeightedStatistics(unittest.TestCase):
         # We expect chi-square to be much lower for a good fit
         self.assertLess(
             chi_square,
-            20.0,
+            STATISTICS["chi_square_loose_bound"],
             f"Chi-square statistic {chi_square} is too high, indicating poor fit",
         )
 
@@ -243,7 +240,9 @@ class TestWeightedStatistics(unittest.TestCase):
         """Test edge case with single weighted value."""
         gen = Gen.element_of(Gen.weighted_value("only", 1.0))
 
-        samples = self._generate_samples(gen, num_samples=1000)
+        samples = self._generate_samples(
+            gen, num_samples=SAMPLE_COUNTS["weighted_singleton"]
+        )
         probabilities = self._calculate_probabilities(samples)
 
         # Should always generate 'only'
@@ -254,7 +253,9 @@ class TestWeightedStatistics(unittest.TestCase):
         """Test edge case with single weighted generator."""
         gen = Gen.one_of(Gen.weighted_gen(Gen.just("single"), 1.0))
 
-        samples = self._generate_samples(gen, num_samples=1000)
+        samples = self._generate_samples(
+            gen, num_samples=SAMPLE_COUNTS["weighted_singleton"]
+        )
         probabilities = self._calculate_probabilities(samples)
 
         # Should always generate 'single'

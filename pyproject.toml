@@ -119,7 +119,7 @@ module = "python_proptest.core.generator.gen"
 disable_error_code = ["valid-type"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests_api", "tests_integration"]
 python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

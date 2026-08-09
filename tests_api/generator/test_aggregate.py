@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestAggregateGenerator(unittest.TestCase):
@@ -15,7 +16,7 @@ class TestAggregateGenerator(unittest.TestCase):
             min_size=3,
             max_size=5,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_increasing_sequence_respects_bounds(self, values):
         """Aggregate sequences stay non-decreasing within declared length bounds."""
@@ -36,7 +37,7 @@ class TestAggregateGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda values: False, generator, num_runs=1)
+            run_for_all(lambda values: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         self.assertEqual(ctx.exception.minimal_inputs[0], [])
 
@@ -49,7 +50,7 @@ class TestAggregateGenerator(unittest.TestCase):
             min_size=2,
             max_size=5,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_string_sequence_has_non_decreasing_length(self, values):
         """String-based aggregation maintains monotonic lengths."""
@@ -72,7 +73,7 @@ class TestAggregateGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda values: False, generator, num_runs=1)
+            run_for_all(lambda values: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         minimal_values = ctx.exception.minimal_inputs[0]
         failing_values = ctx.exception.failing_inputs[0]

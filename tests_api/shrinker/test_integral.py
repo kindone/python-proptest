@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestIntegralShrinking(unittest.TestCase):
@@ -17,7 +18,9 @@ class TestIntegralShrinking(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=-10, max_value=10), num_runs=50
+                property_func,
+                Gen.int(min_value=-10, max_value=10),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a non-zero value (minimal failing case)
@@ -33,7 +36,11 @@ class TestIntegralShrinking(unittest.TestCase):
             return x < 5
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, Gen.int(min_value=5, max_value=100), num_runs=50)
+            run_for_all(
+                property_func,
+                Gen.int(min_value=5, max_value=100),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # Should shrink to 5 (the minimal failing value)
         minimal_input = exc_info.exception.minimal_inputs[0]
@@ -48,7 +55,11 @@ class TestIntegralShrinking(unittest.TestCase):
             return x < 7
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, Gen.int(min_value=0, max_value=100), num_runs=50)
+            run_for_all(
+                property_func,
+                Gen.int(min_value=0, max_value=100),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # The shrunk value should still fail
         failing_input = exc_info.exception.failing_inputs[0]
@@ -62,7 +73,11 @@ class TestIntegralShrinking(unittest.TestCase):
             return x < 3
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, Gen.int(min_value=3, max_value=100), num_runs=50)
+            run_for_all(
+                property_func,
+                Gen.int(min_value=3, max_value=100),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # Should shrink to 3 (the minimal failing value), not just any smaller value
         minimal_input = exc_info.exception.minimal_inputs[0]
@@ -78,7 +93,9 @@ class TestIntegralShrinking(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=-10, max_value=10), num_runs=50
+                property_func,
+                Gen.int(min_value=-10, max_value=10),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should find a non-zero value
@@ -95,7 +112,9 @@ class TestIntegralShrinking(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=-20, max_value=-6), num_runs=50
+                property_func,
+                Gen.int(min_value=-20, max_value=-6),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a value close to -5 (minimal failing value)
@@ -120,12 +139,12 @@ class TestIntegralShrinking(unittest.TestCase):
 
         # Run multiple times with same seed to verify consistency
         minimal_values = []
-        for seed in [42, 42, 42]:  # Same seed should produce same result
+        for seed in [RANDOM_SEEDS["compatibility"]] * 3:
             with self.assertRaises(PropertyTestError) as exc_info:
                 run_for_all(
                     property_func,
                     Gen.int(min_value=10, max_value=100),
-                    num_runs=50,
+                    num_runs=RUN_COUNTS["dependent_failure_replay"],
                     seed=seed,
                 )
             minimal_values.append(exc_info.exception.minimal_inputs[0])

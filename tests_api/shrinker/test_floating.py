@@ -4,6 +4,7 @@ import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
 from python_proptest.core.shrinker.floating import shrink_float
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestFloatingShrinking(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestFloatingShrinking(unittest.TestCase):
             run_for_all(
                 property_func,
                 Gen.float(min_value=2.5, max_value=10.0),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a value close to 2.5

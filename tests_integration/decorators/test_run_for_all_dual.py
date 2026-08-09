@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestRunForAllDual(unittest.TestCase):
@@ -15,19 +16,30 @@ class TestRunForAllDual(unittest.TestCase):
             return x + y == y + x
 
         result = run_for_all(
-            check, Gen.int(0, 100), Gen.int(0, 100), num_runs=10, seed=42
+            check,
+            Gen.int(0, 100),
+            Gen.int(0, 100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         self.assertTrue(result)
 
     def test_decorator_mode_simple(self):
         """Test run_for_all as a simple decorator."""
 
-        @run_for_all(Gen.int(0, 100), Gen.int(0, 100), num_runs=10, seed=42)
+        @run_for_all(
+            Gen.int(0, 100),
+            Gen.int(0, 100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_addition(x, y):
             self.assertEqual(x + y, y + x)
 
         @run_for_all(
-            Gen.int(1, 10).chain(lambda x: Gen.int(x, x + 10)), num_runs=20, seed=42
+            Gen.int(1, 10).chain(lambda x: Gen.int(x, x + 10)),
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         def check_decorator_mode_chain(pair):
             """Test run_for_all as a decorator with chain."""
@@ -39,8 +51,8 @@ class TestRunForAllDual(unittest.TestCase):
             Gen.aggregate(
                 Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
             ),
-            num_runs=15,
-            seed=42,
+            num_runs=RUN_COUNTS["decorator_run_for_all_aggregate"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         def check_decorator_mode_aggregate(values):
             """Test run_for_all as a decorator with aggregate."""
@@ -52,7 +64,9 @@ class TestRunForAllDual(unittest.TestCase):
                 self.assertGreaterEqual(values[i], values[i - 1])
 
         @run_for_all(
-            Gen.list(Gen.int(0, 100), min_length=0, max_length=10), num_runs=10, seed=42
+            Gen.list(Gen.int(0, 100), min_length=0, max_length=10),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         def check_decorator_mode_list(lst):
             """Test run_for_all as a decorator with list."""
@@ -70,7 +84,11 @@ class TestRunForAllDual(unittest.TestCase):
         execution_count = {"count": 0}
 
         # This decorator should execute immediately when check_property is defined
-        @run_for_all(gen, num_runs=15, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_aggregate"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_property(pair):
             execution_count["count"] += 1
             base, dependent = pair
@@ -83,7 +101,9 @@ class TestRunForAllDual(unittest.TestCase):
         # No explicit call needed - the decorator already executed the property test!
         # Verify it actually ran
         self.assertEqual(
-            execution_count["count"], 15, "Property test should have run 15 times"
+            execution_count["count"],
+            RUN_COUNTS["decorator_run_for_all_aggregate"],
+            "Property test should have run the aggregate decorator profile",
         )
 
     def test_nested_function_with_aggregate(self):
@@ -94,7 +114,11 @@ class TestRunForAllDual(unittest.TestCase):
 
         execution_count = {"count": 0}
 
-        @run_for_all(gen, num_runs=20, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_aggregate(values):
             execution_count["count"] += 1
             self.assertGreaterEqual(len(values), 3)
@@ -106,7 +130,9 @@ class TestRunForAllDual(unittest.TestCase):
 
         # Verify execution
         self.assertEqual(
-            execution_count["count"], 20, "Property test should have run 20 times"
+            execution_count["count"],
+            RUN_COUNTS["decorator_run_for_all_chain"],
+            "Property test should have run the chain decorator profile",
         )
 
     def test_nested_function_with_accumulate(self):
@@ -117,7 +143,11 @@ class TestRunForAllDual(unittest.TestCase):
 
         execution_count = {"count": 0}
 
-        @run_for_all(gen, num_runs=10, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_accumulate(final_value):
             execution_count["count"] += 1
             # After 5 steps of increasing by at least 1 each
@@ -126,7 +156,9 @@ class TestRunForAllDual(unittest.TestCase):
 
         # Verify execution
         self.assertEqual(
-            execution_count["count"], 10, "Property test should have run 10 times"
+            execution_count["count"],
+            RUN_COUNTS["smoke"],
+            "Property test should have run the smoke profile",
         )
 
 

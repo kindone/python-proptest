@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestPairShrinking(unittest.TestCase):
@@ -24,7 +25,7 @@ class TestPairShrinking(unittest.TestCase):
                     min_size=0,
                     max_size=3,
                 ),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a dict of size 2 (minimal failing size)
@@ -60,7 +61,11 @@ class TestPairShrinking(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, nested_gen, num_runs=50)
+            run_for_all(
+                property_func,
+                nested_gen,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # Should have shrunk to a minimal failing structure
         failing_input = exc_info.exception.failing_inputs[0]

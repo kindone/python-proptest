@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestGeneratorTransformations(unittest.TestCase):
@@ -10,7 +11,7 @@ class TestGeneratorTransformations(unittest.TestCase):
 
     @for_all(
         Gen.int(min_value=1, max_value=50).map(lambda value: f"Value: {value}"),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_map_transformation_preserves_structure(self, value: str):
         """Mapping integers to strings keeps formatting contract."""
@@ -20,7 +21,7 @@ class TestGeneratorTransformations(unittest.TestCase):
 
     @for_all(
         Gen.int(min_value=0, max_value=100).filter(lambda value: value % 2 == 0),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_filter_removes_odd_numbers(self, value: int):
         """Filtering even values ensures modulus predicate holds."""
@@ -33,7 +34,7 @@ class TestGeneratorTransformations(unittest.TestCase):
         generator = Gen.int(min_value=0, max_value=10).filter(lambda value: value > 100)
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: True, generator, num_runs=1)
+            run_for_all(lambda value: True, generator, num_runs=RUN_COUNTS["tiny"])
 
         self.assertIsInstance(ctx.exception.__cause__, ValueError)
 
@@ -45,7 +46,7 @@ class TestGeneratorTransformations(unittest.TestCase):
                 max_length=length,
             ).map(lambda items: (length, items))
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_flat_map_generates_nested_constraints(self, value):
         """Flat map allows dependent ranges to stay consistent."""
@@ -65,7 +66,7 @@ class TestGeneratorTransformations(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: value < 0, generator, num_runs=1)
+            run_for_all(lambda value: value < 0, generator, num_runs=RUN_COUNTS["tiny"])
 
         minimal_value = ctx.exception.minimal_inputs[0]
         self.assertGreaterEqual(minimal_value, 1)

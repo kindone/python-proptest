@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestFlatMapCombinator(unittest.TestCase):
@@ -18,7 +19,7 @@ class TestFlatMapCombinator(unittest.TestCase):
         run_for_all(
             lambda value: 1 <= value <= 15,
             generator,
-            num_runs=60,
+            num_runs=RUN_COUNTS["combinator_contract"],
         )
 
     def test_flat_map_string_lengths(self):
@@ -31,7 +32,9 @@ class TestFlatMapCombinator(unittest.TestCase):
         def property_under_test(value: str) -> bool:
             return isinstance(value, str) and 1 <= len(value) <= 5
 
-        run_for_all(property_under_test, generator, num_runs=60)
+        run_for_all(
+            property_under_test, generator, num_runs=RUN_COUNTS["combinator_contract"]
+        )
 
 
 if __name__ == "__main__":

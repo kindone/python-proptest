@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestOneOf(unittest.TestCase):
@@ -13,7 +14,11 @@ class TestOneOf(unittest.TestCase):
 
         generator = Gen.one_of(Gen.just(1), Gen.just(2))
 
-        run_for_all(lambda value: value in [1, 2], generator, num_runs=60)
+        run_for_all(
+            lambda value: value in [1, 2],
+            generator,
+            num_runs=RUN_COUNTS["combinator_contract"],
+        )
 
     def test_supports_mixed_generator_types(self):
         """Different generator types may be combined in one_of."""
@@ -30,7 +35,11 @@ class TestOneOf(unittest.TestCase):
             observed_types.add(type(value))
             return isinstance(value, (int, str, bool))
 
-        run_for_all(property_under_test, generator, num_runs=120)
+        run_for_all(
+            property_under_test,
+            generator,
+            num_runs=RUN_COUNTS["combinator_distribution"],
+        )
 
         self.assertGreaterEqual(len(observed_types), 2)
 
@@ -43,7 +52,11 @@ class TestOneOf(unittest.TestCase):
     def test_single_generator_is_valid(self):
         """A single generator acts as a pass-through."""
 
-        run_for_all(lambda value: value == 42, Gen.one_of(Gen.just(42)), num_runs=20)
+        run_for_all(
+            lambda value: value == 42,
+            Gen.one_of(Gen.just(42)),
+            num_runs=RUN_COUNTS["combinator_singleton"],
+        )
 
 
 if __name__ == "__main__":

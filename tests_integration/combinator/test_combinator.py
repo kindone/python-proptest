@@ -5,10 +5,15 @@ These tests verify that generator combinators work correctly
 for combining and transforming generators.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, for_all, run_for_all
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    seeded_random,
+)
 
 
 class TestCombinators(unittest.TestCase):
@@ -24,7 +29,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_just_with_various_types(self):
         """Test just with various types."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         test_cases = [
             (42, int),
@@ -43,11 +48,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_element_of_selects_from_provided_values(self):
         """Test that elementOf selects from provided values."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         element_gen = Gen.element_of(1, 2, 3, 4, 5)
 
         results = []
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["combinator_samples"]):
             result = element_gen.generate(rng)
             results.append(result.value)
 
@@ -57,11 +62,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_element_of_with_mixed_types(self):
         """Test elementOf with mixed types."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         mixed_gen = Gen.element_of(42, "hello", True, 3.14)
 
         results = []
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["combinator_samples"]):
             result = mixed_gen.generate(rng)
             results.append(result.value)
 
@@ -71,11 +76,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_one_of_selects_from_generators(self):
         """Test that oneOf selects from generators."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         one_of_gen = Gen.one_of(Gen.just(1), Gen.just(2))
 
         results = []
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["combinator_samples"]):
             result = one_of_gen.generate(rng)
             results.append(result.value)
 
@@ -85,7 +90,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_one_of_with_mixed_generator_types(self):
         """Test oneOf with mixed generator types."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         mixed_gen = Gen.one_of(
             Gen.int(min_value=1, max_value=10),
             Gen.str(min_length=1, max_length=5),
@@ -93,7 +98,7 @@ class TestCombinators(unittest.TestCase):
         )
 
         results = []
-        for _ in range(30):
+        for _ in range(SAMPLE_COUNTS["combinator_type_mix"]):
             result = mixed_gen.generate(rng)
             results.append(result.value)
 
@@ -107,11 +112,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_map_transformation(self):
         """Test map transformation."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         mapped_gen = Gen.int(min_value=1, max_value=10).map(lambda x: x * 2)
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = mapped_gen.generate(rng)
             results.append(result.value)
 
@@ -122,11 +127,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_map_with_string_transformation(self):
         """Test map with string transformation."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         string_gen = Gen.int(min_value=1, max_value=10).map(lambda x: f"Number: {x}")
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = string_gen.generate(rng)
             results.append(result.value)
 
@@ -138,11 +143,11 @@ class TestCombinators(unittest.TestCase):
 
     def test_filter_works_correctly(self):
         """Test that filter works correctly."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         even_gen = Gen.int(min_value=1, max_value=20).filter(lambda x: x % 2 == 0)
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = even_gen.generate(rng)
             results.append(result.value)
 
@@ -153,7 +158,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_filter_with_impossible_condition_raises_error(self):
         """Test that filter raises error when condition is impossible."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         impossible_gen = Gen.int(min_value=1, max_value=10).filter(lambda x: x > 100)
 
         with self.assertRaises(ValueError):
@@ -161,13 +166,13 @@ class TestCombinators(unittest.TestCase):
 
     def test_flat_map_works_correctly(self):
         """Test that flatMap works correctly."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         flat_mapped_gen = Gen.int(min_value=1, max_value=5).flat_map(
             lambda x: Gen.int(min_value=x, max_value=x + 10)
         )
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = flat_mapped_gen.generate(rng)
             results.append(result.value)
 
@@ -177,13 +182,13 @@ class TestCombinators(unittest.TestCase):
 
     def test_flat_map_with_string_length(self):
         """Test flatMap with string length generation."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         string_length_gen = Gen.int(min_value=1, max_value=5).flat_map(
             lambda length: Gen.str(min_length=length, max_length=length)
         )
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = string_length_gen.generate(rng)
             results.append(result.value)
 
@@ -194,7 +199,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_multiple_transformations_chained(self):
         """Test multiple transformations chained together."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         chained_gen = (
             Gen.int(min_value=1, max_value=100)
             .map(lambda x: x * 2)
@@ -203,7 +208,7 @@ class TestCombinators(unittest.TestCase):
         )
 
         results = []
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             result = chained_gen.generate(rng)
             results.append(result.value)
 
@@ -248,15 +253,15 @@ class TestCombinators(unittest.TestCase):
         result1 = run_for_all(
             test_property,
             Gen.int(min_value=1, max_value=10).map(lambda x: f"Number: {x}"),
-            num_runs=10,
-            seed=42,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         result2 = run_for_all(
             test_property,
             Gen.int(min_value=1, max_value=10).map(lambda x: f"Number: {x}"),
-            num_runs=10,
-            seed=42,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         assert result1 is True
@@ -264,7 +269,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_combinator_with_complex_nested_structures(self):
         """Test combinators with complex nested structures."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # Generate a list of dictionaries with transformed values
         complex_gen = Gen.list(
@@ -293,7 +298,7 @@ class TestCombinators(unittest.TestCase):
 
         @for_all(
             Gen.int(min_value=1, max_value=100).map(lambda x: f"Number: {x}"),
-            num_runs=1000,
+            num_runs=RUN_COUNTS["random_distribution_sweep"],
         )
         def test_property(self, x: str):
             assert isinstance(x, str)
@@ -302,7 +307,7 @@ class TestCombinators(unittest.TestCase):
 
     def test_combinator_with_edge_cases(self):
         """Test combinators with edge cases."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # Test with empty list
         empty_list_gen = Gen.list(Gen.int(), min_length=0, max_length=0)
@@ -326,9 +331,9 @@ class TestCombinators(unittest.TestCase):
 
     def test_combinator_with_one_of_single_generator(self):
         """Test oneOf with single generator."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         single_gen = Gen.one_of(Gen.just(42))
 
-        for _ in range(5):
+        for _ in range(SAMPLE_COUNTS["combinator_minimal_samples"]):
             result = single_gen.generate(rng)
             assert result.value == 42

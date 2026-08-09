@@ -17,6 +17,7 @@ from python_proptest.core.stateful import (
     simpleStatefulProperty,
     statefulProperty,
 )
+from tests_api.support.profiles import ACTION_COUNTS, RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestStatefulPropertyEdgeCases(unittest.TestCase):
@@ -28,7 +29,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(callback)
         prop.go()
@@ -40,7 +41,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnCleanup(callback)
         prop.go()
@@ -59,7 +60,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(failing_action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(startup_callback)
         prop.setOnCleanup(cleanup_callback)
@@ -79,7 +80,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnCleanup(cleanup_callback1)
         prop.setOnCleanup(cleanup_callback2)
@@ -101,7 +102,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(callback1)
         prop.setOnStartup(callback2)
@@ -122,7 +123,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnCleanup(callback1)
         prop.setOnCleanup(callback2)
@@ -152,14 +153,13 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(action),
-            max_actions=1,
-            num_runs=1,
+            max_actions=ACTION_COUNTS["single"],
+            num_runs=RUN_COUNTS["tiny"],
             initial_model_gen=Gen.just({"count": 0}),
         )
         prop.go()
 
-        # The action must have been called exactly once (1 run × 1 action)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), ACTION_COUNTS["single"])
 
     def test_action_without_model_raises(self):
         """Test Action without model raises error."""
@@ -171,7 +171,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
             # No initial_model_gen
         )
 
@@ -186,7 +186,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: callback())),
             max_actions=0,
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.go()
 
@@ -198,14 +198,14 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop1 = StatefulProperty(
             Gen.int(),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=10,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["stateful_seed_replay"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
         prop2 = StatefulProperty(
             Gen.int(),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=10,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["stateful_seed_replay"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
 
         # Both should use the same seed
@@ -217,8 +217,8 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.int(),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
-            seed=42,
+            num_runs=RUN_COUNTS["tiny"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         prop.go()
 
@@ -227,7 +227,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.int(),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
             seed=None,
         )
         prop.go()
@@ -241,7 +241,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(failing_action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
 
         with self.assertRaises(PropertyTestError) as cm:
@@ -257,7 +257,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         result = prop.setOnStartup(callback1).setOnStartup(callback2)
         self.assertIs(result, prop)  # Should return self for chaining
@@ -274,7 +274,7 @@ class TestStatefulPropertyEdgeCases(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         result = prop.setOnCleanup(callback1).setOnCleanup(callback2)
         self.assertIs(result, prop)  # Should return self for chaining
@@ -324,7 +324,7 @@ class TestStatefulPropertyFactory(unittest.TestCase):
         prop = statefulProperty(
             Gen.just(0),
             Gen.just(Action(lambda s, m: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
             initial_model_gen=Gen.just({}),
         )
         self.assertIsInstance(prop, StatefulProperty)
@@ -335,7 +335,7 @@ class TestStatefulPropertyFactory(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         self.assertIsInstance(prop, StatefulProperty)
         prop.go()
@@ -430,9 +430,9 @@ class TestActionGenFactory(unittest.TestCase):
             statefulProperty(
                 Gen.int(min_value=0, max_value=0).map(lambda _: State()),
                 action_gen_factory=factory,
-                max_actions=1,
-                num_runs=1,
-                seed=1,
+                max_actions=ACTION_COUNTS["single"],
+                num_runs=RUN_COUNTS["tiny"],
+                seed=RANDOM_SEEDS["stateful_factory_failure"],
             ).go()
 
         self.assertIn("factory action failed", str(ctx.exception))
@@ -458,9 +458,9 @@ class TestActionGenFactory(unittest.TestCase):
         statefulProperty(
             Gen.int(min_value=0, max_value=0).map(lambda _: State()),
             action_gen_factory=factory,
-            max_actions=10,
-            num_runs=5,
-            seed=99,
+            max_actions=ACTION_COUNTS["factory_smoke"],
+            num_runs=RUN_COUNTS["stateful_factory_smoke"],
+            seed=RANDOM_SEEDS["stateful_factory_smoke"],
         ).go()
 
     # ── State isolation: initial state must not be mutated by actions ────────
@@ -498,9 +498,9 @@ class TestActionGenFactory(unittest.TestCase):
             statefulProperty(
                 Gen.int(min_value=0, max_value=0).map(lambda _: State()),
                 action_gen_factory=factory,
-                max_actions=4,
-                num_runs=300,
-                seed=2,
+                max_actions=ACTION_COUNTS["prefix_search"],
+                num_runs=RUN_COUNTS["stateful_prefix_search"],
+                seed=RANDOM_SEEDS["stateful_prefix_search"],
             ).go()
 
         err = str(ctx.exception)
@@ -526,7 +526,7 @@ class TestActionGenFactory(unittest.TestCase):
           - Seeds it from the stored bookmark, gets a fresh shrink tree
           - Finds a smaller still-failing action for slot 0
 
-        With seed=2 the original CE is [add(6), add(7)] (sum=13).
+        With the prefix-search replay seed, the original CE is [add(6), add(7)].
         After Phase 2b, slot 0 shrinks to add(4) → CE [add(4), add(7)] (sum=11).
 
         Asserted invariants:
@@ -570,9 +570,9 @@ class TestActionGenFactory(unittest.TestCase):
             statefulProperty(
                 Gen.int(min_value=0, max_value=0).map(lambda _: State()),
                 action_gen_factory=factory,
-                max_actions=4,
-                num_runs=300,
-                seed=2,
+                max_actions=ACTION_COUNTS["prefix_search"],
+                num_runs=RUN_COUNTS["stateful_prefix_search"],
+                seed=RANDOM_SEEDS["stateful_prefix_search"],
                 output_stream=capture,
             ).go()
 

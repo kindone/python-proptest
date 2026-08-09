@@ -13,10 +13,10 @@ This is useful for ensuring that:
 """
 
 import math
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 def check_shrink_tree_domain(
@@ -59,10 +59,10 @@ class TestFloatShrinkTreeDomain(unittest.TestCase):
 
     def test_float_finite_only_shrinks_preserve_domain(self):
         """Test that default float generator (finite only) preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.float()  # Default: finite only
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
             shrinkable = gen.generate(rng)
             # Root must be finite
             self.assertTrue(
@@ -78,10 +78,10 @@ class TestFloatShrinkTreeDomain(unittest.TestCase):
 
     def test_float_with_nan_probability_domain(self):
         """Test that float generator with NaN probability preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.float(nan_prob=0.1)  # 10% NaN, 90% finite
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_special_float_samples"]):
             shrinkable = gen.generate(rng)
             # Root can be NaN or finite
             self.assertTrue(
@@ -97,10 +97,10 @@ class TestFloatShrinkTreeDomain(unittest.TestCase):
 
     def test_float_with_posinf_probability_domain(self):
         """Test that float generator with +inf probability preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.float(posinf_prob=0.1)  # 10% +inf, 90% finite
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_special_float_samples"]):
             shrinkable = gen.generate(rng)
             # Root can be +inf or finite
             self.assertTrue(
@@ -118,10 +118,10 @@ class TestFloatShrinkTreeDomain(unittest.TestCase):
 
     def test_float_with_neginf_probability_domain(self):
         """Test that float generator with -inf probability preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.float(neginf_prob=0.1)  # 10% -inf, 90% finite
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_special_float_samples"]):
             shrinkable = gen.generate(rng)
             # Root can be -inf or finite
             self.assertTrue(
@@ -139,10 +139,10 @@ class TestFloatShrinkTreeDomain(unittest.TestCase):
 
     def test_float_with_all_probabilities_domain(self):
         """Test that float generator with all special value probabilities preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.float(nan_prob=0.05, posinf_prob=0.05, neginf_prob=0.05)
 
-        for _ in range(30):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_broad_float_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
             # Root can be any valid float value
@@ -171,10 +171,10 @@ class TestIntShrinkTreeDomain(unittest.TestCase):
 
     def test_int_range_domain(self):
         """Test that int generator preserves range constraints throughout tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(min_value=5, max_value=15)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
             shrinkable = gen.generate(rng)
             # Root must respect constraints
             self.assertGreaterEqual(shrinkable.value, 5, f"Root {shrinkable.value} < 5")
@@ -188,10 +188,10 @@ class TestIntShrinkTreeDomain(unittest.TestCase):
 
     def test_int_negative_range_domain(self):
         """Test that int generator with negative range preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(min_value=-10, max_value=-1)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
             shrinkable = gen.generate(rng)
             # All values must be in [-10, -1]
             check_shrink_tree_domain(
@@ -206,10 +206,10 @@ class TestStringShrinkTreeDomain(unittest.TestCase):
 
     def test_string_length_domain(self):
         """Test that string generator preserves length constraints throughout tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.str(min_length=2, max_length=10)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
             shrinkable = gen.generate(rng)
             # Root must respect length constraints
             self.assertGreaterEqual(
@@ -231,10 +231,10 @@ class TestListShrinkTreeDomain(unittest.TestCase):
 
     def test_list_size_domain(self):
         """Test that list generator preserves size constraints throughout tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.list(Gen.int(), min_length=3, max_length=8)
 
-        for _ in range(50):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_list_sweep"]):
             shrinkable = gen.generate(rng)
             # Root must respect size constraints
             self.assertGreaterEqual(
@@ -254,10 +254,10 @@ class TestListShrinkTreeDomain(unittest.TestCase):
 
     def test_list_element_domain(self):
         """Test that list generator with element constraints preserves domain."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.list(Gen.int(min_value=1, max_value=10), min_length=1, max_length=5)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
             shrinkable = gen.generate(rng)
             # Root elements must respect constraints
             for elem in shrinkable.value:

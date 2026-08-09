@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestGeneratorBase(unittest.TestCase):
@@ -10,7 +11,7 @@ class TestGeneratorBase(unittest.TestCase):
 
     @for_all(
         Gen.tuple(Gen.int(0, 5), Gen.bool(), Gen.str(min_length=1, max_length=3)),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_tuple_generator_preserves_order(self, value):
         """Tuple generator combines elements in declared order."""
@@ -33,7 +34,7 @@ class TestGeneratorBase(unittest.TestCase):
             min_size=0,
             max_size=3,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_dict_generator_constraints(self, value):
         """Dictionary generator adheres to size and value constraints."""
@@ -54,7 +55,7 @@ class TestGeneratorBase(unittest.TestCase):
             min_size=0,
             max_size=5,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_set_generator_uniqueness(self, value):
         """Set generator returns unique elements within range."""

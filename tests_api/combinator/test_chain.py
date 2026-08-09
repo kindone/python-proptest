@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestChainCombinator(unittest.TestCase):
@@ -19,7 +20,7 @@ class TestChainCombinator(unittest.TestCase):
             lambda month: Gen.int(1, days_in_month(month)),
         )
 
-        @run_for_all(date_gen, num_runs=20)
+        @run_for_all(date_gen, num_runs=RUN_COUNTS["chain_contract"])
         def check_valid_date(date_tuple):
             self.assertIsInstance(date_tuple, tuple)
             self.assertEqual(len(date_tuple), 2)
@@ -36,7 +37,7 @@ class TestChainCombinator(unittest.TestCase):
                 1, [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
             ),
         ),
-        num_runs=20,
+        num_runs=RUN_COUNTS["chain_contract"],
     )
     def test_simple_chain_static_api(self, date_tuple):
         """Decorator form keeps dependencies between chained values."""
@@ -55,7 +56,9 @@ class TestChainCombinator(unittest.TestCase):
 
         chained_gen = Gen.int(1, 10).chain(lambda x: Gen.int(x, x + 10))
 
-        @run_for_all(chained_gen, num_runs=15)
+        @run_for_all(
+            chained_gen, num_runs=RUN_COUNTS["decorator_run_for_all_aggregate"]
+        )
         def check_chain_dependency(pair):
             self.assertIsInstance(pair, tuple)
             base, dependent = pair
@@ -72,7 +75,7 @@ class TestChainCombinator(unittest.TestCase):
             lambda width_height: Gen.int(1, width_height[0] * width_height[1]),
         )
 
-        @run_for_all(triple_gen, num_runs=10)
+        @run_for_all(triple_gen, num_runs=RUN_COUNTS["chain_nested_contract"])
         def check_triple_dependency(triple):
             width, height, area = triple
             self.assertGreaterEqual(width, 1)
@@ -90,7 +93,7 @@ class TestChainCombinator(unittest.TestCase):
             lambda length: Gen.str(min_length=length, max_length=length),
         )
 
-        @run_for_all(string_gen, num_runs=10)
+        @run_for_all(string_gen, num_runs=RUN_COUNTS["chain_nested_contract"])
         def check_string_length(pair):
             length, string_value = pair
             self.assertEqual(len(string_value), length)
@@ -105,7 +108,7 @@ class TestChainCombinator(unittest.TestCase):
             lambda size: Gen.list(Gen.int(0, 100), min_length=size, max_length=size),
         )
 
-        @run_for_all(list_gen, num_runs=10)
+        @run_for_all(list_gen, num_runs=RUN_COUNTS["chain_nested_contract"])
         def check_list_size(result):
             size, generated_list = result
             self.assertEqual(len(generated_list), size)
@@ -126,7 +129,7 @@ class TestChainCombinator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda _: False, date_gen, num_runs=1)
+            run_for_all(lambda _: False, date_gen, num_runs=RUN_COUNTS["tiny"])
 
         error = ctx.exception
         self.assertIsNotNone(error.minimal_inputs)
@@ -145,7 +148,7 @@ class TestChainCombinator(unittest.TestCase):
         run_for_all(
             lambda pair: pair[0] == 42 and 42 <= pair[1] <= 52,
             constant_chain,
-            num_runs=30,
+            num_runs=RUN_COUNTS["combinator_type_mix"],
         )
 
     def test_nested_tuple_chaining(self):
@@ -157,7 +160,7 @@ class TestChainCombinator(unittest.TestCase):
             lambda pair: Gen.int(pair[0] + pair[1], pair[0] + pair[1] + 10),
         )
 
-        @run_for_all(extended_gen, num_runs=10)
+        @run_for_all(extended_gen, num_runs=RUN_COUNTS["chain_nested_contract"])
         def check_nested_tuple(triple):
             first, second, third = triple
             expected_min = first + second
@@ -175,7 +178,7 @@ class TestChainCombinator(unittest.TestCase):
         run_for_all(
             validate_chain,
             Gen.chain(Gen.int(1, 50), lambda value: Gen.int(value, value + 20)),
-            num_runs=50,
+            num_runs=RUN_COUNTS["chain_property"],
         )
 
     def test_chain_with_for_all_decorator(self):
@@ -198,7 +201,7 @@ class TestChainCombinator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: True, invalid_gen, num_runs=1)
+            run_for_all(lambda value: True, invalid_gen, num_runs=RUN_COUNTS["tiny"])
 
         self.assertIsInstance(ctx.exception.__cause__, ValueError)
 
@@ -220,7 +223,11 @@ class TestChainCombinator(unittest.TestCase):
                 return integer in (0, 1)
             return 10 <= integer <= 20
 
-        run_for_all(property_under_test, mixed_chain, num_runs=60)
+        run_for_all(
+            property_under_test,
+            mixed_chain,
+            num_runs=RUN_COUNTS["chain_extended_dependency"],
+        )
 
     def test_long_chain_sequence(self):
         """Extended fluent chaining maintains monotonic dependencies."""
@@ -245,7 +252,11 @@ class TestChainCombinator(unittest.TestCase):
                 and d <= e <= d + 2
             )
 
-        run_for_all(property_under_test, long_gen, num_runs=60)
+        run_for_all(
+            property_under_test,
+            long_gen,
+            num_runs=RUN_COUNTS["chain_extended_dependency"],
+        )
 
 
 if __name__ == "__main__":

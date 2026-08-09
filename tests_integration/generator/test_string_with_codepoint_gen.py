@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, for_all
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 class TestUnionOfAlias(unittest.TestCase):
@@ -100,13 +101,11 @@ class TestStringCodepointShrinkingManual(unittest.TestCase):
 
     def test_shrinking_preserves_codepoint_constraints(self):
         """Test that shrinking preserves codepoint generator constraints (A-Z)."""
-        import random
-
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["string_codepoint_uppercase"])
         string_gen = Gen.str(min_length=0, max_length=5, charset=Gen.int(65, 90))
 
         # Generate several strings and verify all shrinks stay in range
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = string_gen.generate(rng)
             original_value = shrinkable.value
 
@@ -134,13 +133,11 @@ class TestStringCodepointShrinkingManual(unittest.TestCase):
 
     def test_shrinking_preserves_string_charset(self):
         """Test that shrinking preserves string charset constraints."""
-        import random
-
-        rng = random.Random(100)
+        rng = seeded_random(RANDOM_SEEDS["string_charset_xyz"])
         string_gen = Gen.str(min_length=0, max_length=5, charset="xyz")
 
         # Generate several strings and verify all shrinks stay in charset
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = string_gen.generate(rng)
             original_value = shrinkable.value
 
@@ -165,14 +162,12 @@ class TestStringCodepointShrinkingManual(unittest.TestCase):
 
     def test_shrinking_preserves_digit_constraints(self):
         """Test that shrinking preserves digit codepoint constraints."""
-        import random
-
-        rng = random.Random(200)
+        rng = seeded_random(RANDOM_SEEDS["string_codepoint_digits"])
         # Gen.integers(48, 10) generates [48, 58) i.e., codepoints 48-57 (digits '0'-'9')
         string_gen = Gen.str(min_length=1, max_length=4, charset=Gen.integers(48, 10))
 
         # Generate several strings and verify all shrinks stay in digit range
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = string_gen.generate(rng)
             original_value = shrinkable.value
 

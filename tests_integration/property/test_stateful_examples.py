@@ -23,6 +23,7 @@ from python_proptest import (
     simpleStatefulProperty,
     statefulProperty,
 )
+from tests_api.support.profiles import ACTION_COUNTS, RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestStatefulExamples(unittest.TestCase):
@@ -47,7 +48,11 @@ class TestStatefulExamples(unittest.TestCase):
 
         # Create and run the property
         prop = simpleStatefulProperty(
-            initial_gen, action_gen, max_actions=15, num_runs=50, seed=42
+            initial_gen,
+            action_gen,
+            max_actions=ACTION_COUNTS["stateful_example_stack"],
+            num_runs=RUN_COUNTS["stateful_example_deep"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         prop.go()
@@ -76,7 +81,11 @@ class TestStatefulExamples(unittest.TestCase):
 
         # Create and run the property
         prop = simpleStatefulProperty(
-            initial_gen, action_gen, max_actions=20, num_runs=50, seed=123
+            initial_gen,
+            action_gen,
+            max_actions=ACTION_COUNTS["stateful_example_bank"],
+            num_runs=RUN_COUNTS["stateful_example_deep"],
+            seed=RANDOM_SEEDS["stateful_integration_model"],
         )
 
         prop.go()
@@ -102,9 +111,9 @@ class TestStatefulExamples(unittest.TestCase):
         prop = statefulProperty(
             initial_state_gen,
             action_gen,
-            max_actions=10,
-            num_runs=20,
-            seed=456,
+            max_actions=ACTION_COUNTS["stateful_example_set"],
+            num_runs=RUN_COUNTS["stateful_example_short"],
+            seed=RANDOM_SEEDS["stateful_integration_assertions"],
             initial_model_gen=initial_model_gen,
         )
 
@@ -129,7 +138,11 @@ class TestStatefulExamples(unittest.TestCase):
 
         # Create and run the property
         prop = simpleStatefulProperty(
-            initial_gen, action_gen, max_actions=10, num_runs=20, seed=789
+            initial_gen,
+            action_gen,
+            max_actions=ACTION_COUNTS["stateful_example_set"],
+            num_runs=RUN_COUNTS["stateful_example_short"],
+            seed=RANDOM_SEEDS["stateful_integration_weighted"],
         )
 
         # This should pass because counter never goes negative

@@ -15,6 +15,7 @@ from python_proptest.core.shrinker import (
     StringShrinker,
     shrink_to_minimal,
 )
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestShrinker(unittest.TestCase):
@@ -216,7 +217,9 @@ class TestShrinker(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                test_failing_property, Gen.int(min_value=0, max_value=100), num_runs=100
+                test_failing_property,
+                Gen.int(min_value=0, max_value=100),
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # Should have failing input information
@@ -234,7 +237,7 @@ class TestShrinker(unittest.TestCase):
             run_for_all(
                 test_failing_property,
                 Gen.str(min_length=0, max_length=10),
-                num_runs=100,
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # Should have failing input information
@@ -254,7 +257,7 @@ class TestShrinker(unittest.TestCase):
                 Gen.list(
                     Gen.int(min_value=0, max_value=10), min_length=0, max_length=5
                 ),
-                num_runs=100,
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # Should have failing input information
@@ -277,7 +280,7 @@ class TestShrinker(unittest.TestCase):
                     min_size=0,
                     max_size=3,
                 ),
-                num_runs=100,
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # Should have failing input information
@@ -310,7 +313,9 @@ class TestShrinker(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(test_failing_property, nested_gen, num_runs=100)
+            run_for_all(
+                test_failing_property, nested_gen, num_runs=RUN_COUNTS["failure_search"]
+            )
 
         # Should have failing input information
         assert exc_info.exception.failing_inputs is not None

@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestListGenerator(unittest.TestCase):
@@ -10,7 +11,7 @@ class TestListGenerator(unittest.TestCase):
 
     @for_all(
         Gen.list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_list_respects_length_and_element_type(self, value):
         """Generated lists honour declared bounds and element generators."""
@@ -23,7 +24,7 @@ class TestListGenerator(unittest.TestCase):
 
     @for_all(
         Gen.unique_list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_unique_list_contains_no_duplicates(self, value):
         """``Gen.unique_list`` produces strictly unique elements."""
@@ -42,7 +43,7 @@ class TestListGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: False, generator, num_runs=1)
+            run_for_all(lambda value: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         minimal_list = ctx.exception.minimal_inputs[0]
         failing_list = ctx.exception.failing_inputs[0]
@@ -60,7 +61,7 @@ class TestListGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: False, generator, num_runs=1)
+            run_for_all(lambda value: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         self.assertEqual(ctx.exception.minimal_inputs[0], [])
 

@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestDictGenerator(unittest.TestCase):
@@ -15,7 +16,7 @@ class TestDictGenerator(unittest.TestCase):
             min_size=0,
             max_size=3,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_dict_respects_key_value_generators(self, value):
         """Generated dictionaries obey key/value constraints."""
@@ -41,7 +42,7 @@ class TestDictGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: False, generator, num_runs=1)
+            run_for_all(lambda value: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         self.assertEqual(ctx.exception.minimal_inputs[0], {})
 

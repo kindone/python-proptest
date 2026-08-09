@@ -7,10 +7,10 @@ constrained generators (e.g., Gen.int(4, 10) with min_value=4), and then map/fil
 are applied.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 class TestConstrainedPairTransform(unittest.TestCase):
@@ -18,10 +18,10 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_dict_with_constrained_generators_preserves_constraints(self):
         """Test that dict with Gen.int(4, 10) preserves min_value=4 constraint."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.dict(Gen.int(4, 10), Gen.int(4, 10), min_size=1, max_size=3)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -55,13 +55,13 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_dict_map_transforms_constraints_correctly(self):
         """Test that map on constrained dict transforms constraints correctly."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Gen.int(4, 10) -> after map(*2) should be [8, 20]
         gen = Gen.dict(Gen.int(4, 10), Gen.int(4, 10), min_size=1, max_size=3).map(
             lambda d: {k * 2: v * 2 for k, v in d.items()}
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -95,13 +95,13 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_dict_filter_preserves_original_constraints(self):
         """Test that filter on constrained dict preserves original constraints."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Filter should preserve the original constraints from Gen.int(4, 10)
         gen = Gen.dict(Gen.int(4, 10), Gen.int(4, 10), min_size=1, max_size=3).filter(
             lambda d: sum(d.keys()) + sum(d.values()) > 20
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -140,14 +140,14 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_dict_map_then_filter_preserves_both(self):
         """Test that map then filter preserves transformed constraints and filter."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.dict(Gen.int(4, 10), Gen.int(4, 10), min_size=1, max_size=3)
             .map(lambda d: {k * 2: v * 2 for k, v in d.items()})
             .filter(lambda d: sum(d.keys()) + sum(d.values()) > 40)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -186,10 +186,10 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_tuple_with_constrained_generators_preserves_constraints(self):
         """Test that tuple with Gen.int(4, 10) preserves min_value=4 constraint."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(4, 10), Gen.int(4, 10))
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -225,12 +225,12 @@ class TestConstrainedPairTransform(unittest.TestCase):
 
     def test_tuple_map_transforms_constraints_correctly(self):
         """Test that map on constrained tuple transforms constraints correctly."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(4, 10), Gen.int(4, 10)).map(
             lambda t: (t[0] * 2, t[1] * 2)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 

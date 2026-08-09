@@ -5,10 +5,15 @@ These tests are designed to check if the theoretical issues identified in
 CRITICAL_ANALYSIS_FLATMAP.md actually manifest in practice.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, Property, PropertyTestError
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    seeded_random,
+)
 
 
 class TestFlatMapEdgeCases(unittest.TestCase):
@@ -21,8 +26,8 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: Inner and outer flatMap might share RNG state incorrectly.
         Expected: Should be deterministic with same seed.
         """
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random(RANDOM_SEEDS["compatibility"])
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # Nested flatMap: int -> list -> list of strings
         gen = (
@@ -72,7 +77,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: Inner flatMap might use RNG state that depends on outer flatMap.
         Expected: Each level should generate independently.
         """
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # Track what values are generated at each level
         outer_values = []
@@ -89,7 +94,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         gen = Gen.int(1, 5).flat_map(track_outer).flat_map(track_inner)
 
         # Generate multiple times
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["flat_map_edge_replays"]):
             gen.generate(rng)
 
         # Check: outer_values should be independent of inner_values
@@ -98,7 +103,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         self.assertGreater(len(inner_values), 0, "Should generate inner values")
 
         # The key test: if we generate with same seed, should get same sequences
-        rng2 = random.Random(42)
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
         outer_values2 = []
         inner_values2 = []
 
@@ -112,7 +117,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
 
         gen2 = Gen.int(1, 5).flat_map(track_outer2).flat_map(track_inner2)
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["flat_map_edge_replays"]):
             gen2.generate(rng2)
 
         self.assertEqual(
@@ -129,8 +134,8 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: RNG state might not be restored correctly during regeneration.
         Expected: Regeneration should produce same values with same seed.
         """
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random(RANDOM_SEEDS["compatibility"])
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
 
         gen = Gen.int(1, 5).flat_map(
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
@@ -178,7 +183,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: If exception occurs in generate(), RNG state might be inconsistent.
         Expected: State should always be restored, even on exception.
         """
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # Create a generator that might raise exception
         class FailingGenerator(Gen):
@@ -219,8 +224,6 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: RNG state might leak between different flatMap chains.
         Expected: Each chain should be independent.
         """
-        random.Random(42)
-
         gen1 = Gen.int(1, 5).flat_map(
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
         )
@@ -230,8 +233,8 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         )
 
         # Generate with same seed
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random(RANDOM_SEEDS["compatibility"])
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
 
         shrinkable1 = gen1.generate(rng1)
         shrinkable2 = gen2.generate(rng2)
@@ -260,7 +263,11 @@ class TestFlatMapEdgeCases(unittest.TestCase):
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
         )
 
-        property_test = Property(failing_property, num_runs=50, seed=42)
+        property_test = Property(
+            failing_property,
+            num_runs=RUN_COUNTS["dependent_failure_replay"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
 
         # This should raise PropertyTestError with minimal counterexample
         with self.assertRaises(PropertyTestError) as exc_info:
@@ -285,8 +292,8 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: State management might break with deep nesting.
         Expected: Should work correctly at any depth.
         """
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random(RANDOM_SEEDS["compatibility"])
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
 
         # 3 levels of nesting
         gen = (
@@ -323,7 +330,7 @@ class TestFlatMapEdgeCases(unittest.TestCase):
         Issue: Filter might interfere with flatMap's RNG state management.
         Expected: Should work correctly.
         """
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
         gen = (
             Gen.int(1, 10)

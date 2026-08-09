@@ -5,6 +5,7 @@ Tests for basic generators.
 import unittest
 
 from python_proptest import Gen, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestIntGenerator(unittest.TestCase):
@@ -15,21 +16,25 @@ class TestIntGenerator(unittest.TestCase):
         result = run_for_all(
             lambda x: isinstance(x, int),
             Gen.int(min_value=0, max_value=100),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
     def test_int_generator_range(self):
         """Test integer generator respects range constraints."""
         result = run_for_all(
-            lambda x: 0 <= x <= 100, Gen.int(min_value=0, max_value=100), num_runs=50
+            lambda x: 0 <= x <= 100,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
     def test_int_generator_negative_range(self):
         """Test integer generator with negative range."""
         result = run_for_all(
-            lambda x: -50 <= x <= 50, Gen.int(min_value=-50, max_value=50), num_runs=50
+            lambda x: -50 <= x <= 50,
+            Gen.int(min_value=-50, max_value=50),
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -42,7 +47,7 @@ class TestStringGenerator(unittest.TestCase):
         result = run_for_all(
             lambda s: isinstance(s, str),
             Gen.str(min_length=0, max_length=10),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -51,7 +56,7 @@ class TestStringGenerator(unittest.TestCase):
         result = run_for_all(
             lambda s: 0 <= len(s) <= 10,
             Gen.str(min_length=0, max_length=10),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -70,7 +75,11 @@ class TestBoolGenerator(unittest.TestCase):
 
     def test_bool_generator_basic(self):
         """Test basic boolean generation."""
-        result = run_for_all(lambda b: isinstance(b, bool), Gen.bool(), num_runs=50)
+        result = run_for_all(
+            lambda b: isinstance(b, bool),
+            Gen.bool(),
+            num_runs=RUN_COUNTS["generator_contract"],
+        )
         assert result is True
 
 
@@ -82,7 +91,7 @@ class TestFloatGenerator(unittest.TestCase):
         result = run_for_all(
             lambda f: isinstance(f, float),
             Gen.float(min_value=0.0, max_value=100.0),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -91,7 +100,7 @@ class TestFloatGenerator(unittest.TestCase):
         result = run_for_all(
             lambda f: 0.0 <= f <= 100.0,
             Gen.float(min_value=0.0, max_value=100.0),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -104,7 +113,7 @@ class TestListGenerator(unittest.TestCase):
         result = run_for_all(
             lambda lst: isinstance(lst, list),
             Gen.list(Gen.int(min_value=0, max_value=10)),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -113,7 +122,7 @@ class TestListGenerator(unittest.TestCase):
         result = run_for_all(
             lambda lst: 0 <= len(lst) <= 5,
             Gen.list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -122,7 +131,7 @@ class TestListGenerator(unittest.TestCase):
         result = run_for_all(
             lambda lst: all(isinstance(x, int) for x in lst),
             Gen.list(Gen.int(min_value=0, max_value=10)),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -137,7 +146,7 @@ class TestDictGenerator(unittest.TestCase):
             Gen.dict(
                 Gen.str(min_length=1, max_length=3), Gen.int(min_value=0, max_value=10)
             ),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 
@@ -151,7 +160,7 @@ class TestDictGenerator(unittest.TestCase):
                 min_size=0,
                 max_size=3,
             ),
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
         assert result is True
 

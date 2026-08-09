@@ -5,10 +5,16 @@ These tests verify that all generator types work correctly
 with various parameters and edge cases.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    sample_values,
+    seeded_random,
+)
 
 
 class TestComprehensiveGenerators(unittest.TestCase):
@@ -16,13 +22,8 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_boolean_generator_generates_boolean_values(self):
         """Test that boolean generator generates both true and false values."""
-        rng = random.Random(42)
         bool_gen = Gen.bool()
-
-        results = []
-        for _ in range(20):
-            result = bool_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(bool_gen, SAMPLE_COUNTS["generator_type_mix"])
 
         # Should generate both true and false values
         assert any(b is True for b in results)
@@ -30,13 +31,8 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_float_generator_generates_floating_point_numbers(self):
         """Test that float generator generates floating point numbers."""
-        rng = random.Random(42)
         float_gen = Gen.float(min_value=0.0, max_value=1.0)
-
-        results = []
-        for _ in range(10):
-            result = float_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(float_gen, SAMPLE_COUNTS["generator_constant_replay"])
 
         # All values should be between 0 and 1
         for value in results:
@@ -45,15 +41,10 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_string_generator_generates_ascii_strings(self):
         """Test that string generator generates ASCII strings."""
-        rng = random.Random(42)
         string_gen = Gen.str(
             min_length=3, max_length=8, charset="abcdefghijklmnopqrstuvwxyz"
         )
-
-        results = []
-        for _ in range(5):
-            result = string_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(string_gen, SAMPLE_COUNTS["generator_short_examples"])
 
         for s in results:
             assert 3 <= len(s) <= 8
@@ -62,15 +53,10 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_string_generator_with_printable_ascii(self):
         """Test string generator with printable ASCII characters."""
-        rng = random.Random(42)
         # Printable ASCII: 32-126
         printable_chars = "".join(chr(i) for i in range(32, 127))
         string_gen = Gen.str(min_length=2, max_length=5, charset=printable_chars)
-
-        results = []
-        for _ in range(5):
-            result = string_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(string_gen, SAMPLE_COUNTS["generator_short_examples"])
 
         for s in results:
             assert 2 <= len(s) <= 5
@@ -79,15 +65,10 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_string_generator_with_unicode(self):
         """Test string generator with Unicode characters."""
-        rng = random.Random(42)
         # Unicode characters including emoji and accented characters
         unicode_chars = "abcdefghijklmnopqrstuvwxyzàáâãäåæçèéêëñöøùúûüýþÿ🚀🎉"
         string_gen = Gen.str(min_length=1, max_length=3, charset=unicode_chars)
-
-        results = []
-        for _ in range(5):
-            result = string_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(string_gen, SAMPLE_COUNTS["generator_short_examples"])
 
         for s in results:
             assert 1 <= len(s) <= 3
@@ -96,13 +77,8 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_int_generator_with_negative_range(self):
         """Test integer generator with negative range."""
-        rng = random.Random(42)
         int_gen = Gen.int(min_value=-100, max_value=100)
-
-        results = []
-        for _ in range(100):  # Increased sample size
-            result = int_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(int_gen, SAMPLE_COUNTS["generator_broad_range"])
 
         for value in results:
             assert -100 <= value <= 100
@@ -114,33 +90,23 @@ class TestComprehensiveGenerators(unittest.TestCase):
         # Test that the range includes zero by checking if we can generate it
         # (zero might not appear in a specific random sample)
         zero_gen = Gen.int(min_value=0, max_value=0)
-        zero_result = zero_gen.generate(rng)
+        zero_result = zero_gen.generate(seeded_random())
         assert zero_result.value == 0
 
     def test_int_generator_with_single_value(self):
         """Test integer generator with single value range."""
-        rng = random.Random(42)
         int_gen = Gen.int(min_value=42, max_value=42)
-
-        results = []
-        for _ in range(10):
-            result = int_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(int_gen, SAMPLE_COUNTS["generator_constant_replay"])
 
         # All values should be 42
         assert all(v == 42 for v in results)
 
     def test_list_generator_with_various_sizes(self):
         """Test list generator with various size constraints."""
-        rng = random.Random(42)
         list_gen = Gen.list(
             Gen.int(min_value=0, max_value=10), min_length=2, max_length=5
         )
-
-        results = []
-        for _ in range(10):
-            result = list_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(list_gen, SAMPLE_COUNTS["generator_constant_replay"])
 
         for lst in results:
             assert 2 <= len(lst) <= 5
@@ -149,15 +115,10 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_list_generator_with_empty_list(self):
         """Test list generator that can generate empty lists."""
-        rng = random.Random(42)
         list_gen = Gen.list(
             Gen.int(min_value=0, max_value=10), min_length=0, max_length=3
         )
-
-        results = []
-        for _ in range(20):
-            result = list_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(list_gen, SAMPLE_COUNTS["generator_type_mix"])
 
         for lst in results:
             assert 0 <= len(lst) <= 3
@@ -168,7 +129,6 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_dict_generator_with_string_keys(self):
         """Test dictionary generator with string keys."""
-        rng = random.Random(42)
         dict_gen = Gen.dict(
             Gen.str(min_length=1, max_length=3, charset="abc"),
             Gen.int(min_value=0, max_value=10),
@@ -176,10 +136,7 @@ class TestComprehensiveGenerators(unittest.TestCase):
             max_size=3,
         )
 
-        results = []
-        for _ in range(10):
-            result = dict_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(dict_gen, SAMPLE_COUNTS["generator_constant_replay"])
 
         for d in results:
             assert 1 <= len(d) <= 3
@@ -192,7 +149,6 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_dict_generator_with_int_keys(self):
         """Test dictionary generator with integer keys."""
-        rng = random.Random(42)
         dict_gen = Gen.dict(
             Gen.int(min_value=1, max_value=5),
             Gen.str(min_length=1, max_length=3),
@@ -200,10 +156,7 @@ class TestComprehensiveGenerators(unittest.TestCase):
             max_size=2,
         )
 
-        results = []
-        for _ in range(10):
-            result = dict_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(dict_gen, SAMPLE_COUNTS["generator_constant_replay"])
 
         for d in results:
             assert 0 <= len(d) <= 2
@@ -215,7 +168,6 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_one_of_generator_with_mixed_types(self):
         """Test one_of generator with mixed types."""
-        rng = random.Random(42)
         mixed_gen = Gen.one_of(
             Gen.int(min_value=1, max_value=10),
             Gen.str(min_length=1, max_length=3),
@@ -223,10 +175,7 @@ class TestComprehensiveGenerators(unittest.TestCase):
             Gen.float(min_value=0.0, max_value=1.0),
         )
 
-        results = []
-        for _ in range(20):
-            result = mixed_gen.generate(rng)
-            results.append(result.value)
+        results = sample_values(mixed_gen, SAMPLE_COUNTS["generator_type_mix"])
 
         # Should generate different types
         types = set(type(x) for x in results)
@@ -238,7 +187,7 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_just_generator_with_various_types(self):
         """Test just generator with various types."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test with different types
         test_cases = [
@@ -259,7 +208,7 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
     def test_generator_with_edge_case_ranges(self):
         """Test generators with edge case ranges."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test with very small ranges
         small_int_gen = Gen.int(min_value=0, max_value=1)
@@ -283,20 +232,25 @@ class TestComprehensiveGenerators(unittest.TestCase):
             return isinstance(x, int)
 
         # Test with different seed types
-        seed_tests = [42, "test_seed", 12345, "another_seed"]
+        seed_tests = [
+            RANDOM_SEEDS["compatibility"],
+            RANDOM_SEEDS["string_seed"],
+            RANDOM_SEEDS["reproducibility"],
+            "another_seed",
+        ]
 
         for seed in seed_tests:
             result = run_for_all(
                 test_property,
                 Gen.int(min_value=0, max_value=100),
-                num_runs=10,
+                num_runs=RUN_COUNTS["smoke"],
                 seed=seed,
             )
             assert result is True
 
     def test_generator_with_complex_nested_structures(self):
         """Test generators with complex nested structures."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Generate a list of dictionaries, where each dict has string keys and list values
         complex_gen = Gen.list(
@@ -331,7 +285,9 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
         # This should complete quickly
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=1000
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=SAMPLE_COUNTS["weighted_singleton"],
         )
         assert result is True
 
@@ -343,7 +299,9 @@ class TestComprehensiveGenerators(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                test_failing_property, Gen.int(min_value=0, max_value=100), num_runs=100
+                test_failing_property,
+                Gen.int(min_value=0, max_value=100),
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         # Should have failing input information

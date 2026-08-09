@@ -8,6 +8,7 @@ and produces reproducible results with seeds.
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS, SAMPLE_COUNTS
 
 
 class TestRandom(unittest.TestCase):
@@ -21,11 +22,17 @@ class TestRandom(unittest.TestCase):
 
         # Run with same seed twice
         result1 = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         result2 = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         assert result1 is True
@@ -40,8 +47,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
         assert result is True
 
@@ -55,15 +62,15 @@ class TestRandom(unittest.TestCase):
         result1 = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="seed1",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["different_seed_a"],
         )
 
         result2 = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="seed2",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["different_seed_b"],
         )
 
         assert result1 is True
@@ -76,7 +83,9 @@ class TestRandom(unittest.TestCase):
             return isinstance(x, int)
 
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
         )
         assert result is True
 
@@ -90,8 +99,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed=2**31 - 1,  # Large positive integer
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["large_positive"],
         )
         assert result is True
 
@@ -99,8 +108,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed=-(2**31),  # Large negative integer
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["large_negative"],
         )
         assert result is True
 
@@ -114,8 +123,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed="测试种子🚀",
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["unicode_text"],
         )
         assert result is True
 
@@ -127,7 +136,9 @@ class TestRandom(unittest.TestCase):
 
         # This should pass for all generated values
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=1000
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=SAMPLE_COUNTS["weighted_singleton"],
         )
         assert result is True
 
@@ -141,8 +152,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed=42.5,  # Float seed
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["float_value"],
         )
         assert result is True
 
@@ -154,7 +165,10 @@ class TestRandom(unittest.TestCase):
 
         # Test with None seed (should use current time)
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=None
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=None,
         )
         assert result is True
 
@@ -166,7 +180,10 @@ class TestRandom(unittest.TestCase):
 
         # Test with empty string seed
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=""
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["empty_text"],
         )
         assert result is True
 
@@ -178,12 +195,18 @@ class TestRandom(unittest.TestCase):
 
         # Test with boolean seed
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=True
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["true_value"],
         )
         assert result is True
 
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=False
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["false_value"],
         )
         assert result is True
 
@@ -197,8 +220,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed=[1, 2, 3],
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["list_value"],
         )
         assert result is True
 
@@ -212,8 +235,8 @@ class TestRandom(unittest.TestCase):
         result = run_for_all(
             test_property,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
-            seed={"key": "value"},
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["dict_value"],
         )
         assert result is True
 
@@ -225,12 +248,12 @@ class TestRandom(unittest.TestCase):
 
         # Run multiple times with same seed
         results = []
-        for _ in range(5):
+        for _ in range(SAMPLE_COUNTS["reproducibility_replays"]):
             result = run_for_all(
                 test_property,
                 Gen.int(min_value=0, max_value=100),
-                num_runs=5,
-                seed=12345,
+                num_runs=RUN_COUNTS["short_sequence"],
+                seed=RANDOM_SEEDS["reproducibility"],
             )
             results.append(result)
 
@@ -254,8 +277,8 @@ class TestRandom(unittest.TestCase):
             Gen.str(min_length=1, max_length=5),
             Gen.bool(),
             Gen.float(min_value=0.0, max_value=1.0),
-            num_runs=10,
-            seed=42,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         assert result is True
 
@@ -274,7 +297,12 @@ class TestRandom(unittest.TestCase):
             max_length=3,
         )
 
-        result = run_for_all(test_property, nested_gen, num_runs=10, seed=42)
+        result = run_for_all(
+            test_property,
+            nested_gen,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         assert result is True
 
     def test_random_generation_performance_with_large_runs(self):
@@ -285,7 +313,10 @@ class TestRandom(unittest.TestCase):
 
         # This should complete quickly
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10000, seed=42
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["large_random_sweep"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
         assert result is True
 
@@ -299,8 +330,8 @@ class TestRandom(unittest.TestCase):
             run_for_all(
                 test_failing_property,
                 Gen.int(min_value=0, max_value=100),
-                num_runs=100,
-                seed=42,
+                num_runs=RUN_COUNTS["failure_search"],
+                seed=RANDOM_SEEDS["compatibility"],
             )
 
         # Should have failing input information

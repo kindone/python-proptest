@@ -4,7 +4,6 @@ Stateful testing tests ported from TypeScript.
 These tests verify that stateful testing functionality works correctly.
 """
 
-import random
 import unittest
 
 from python_proptest import (
@@ -16,6 +15,7 @@ from python_proptest import (
     simpleStatefulProperty,
     statefulProperty,
 )
+from tests_api.support.profiles import ACTION_COUNTS, RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestStateful(unittest.TestCase):
@@ -43,9 +43,9 @@ class TestStateful(unittest.TestCase):
                 Gen.int(min_value=0, max_value=10000), min_length=0, max_length=20
             ),
             action_gen,
-            max_actions=50,
-            num_runs=5,
-            seed=42,
+            max_actions=ACTION_COUNTS["stateful_integration_deep"],
+            num_runs=RUN_COUNTS["stateful_integration_smoke"],
+            seed=RANDOM_SEEDS["stateful_integration_smoke"],
         )
 
         # Test startup and cleanup callbacks
@@ -59,8 +59,12 @@ class TestStateful(unittest.TestCase):
         prop.go()
 
         # Verify callbacks were called
-        assert len(startup_called) == 5  # Called once per run
-        assert len(cleanup_called) == 5  # Called once per run
+        assert (
+            len(startup_called) == RUN_COUNTS["stateful_integration_smoke"]
+        )  # Called once per run
+        assert (
+            len(cleanup_called) == RUN_COUNTS["stateful_integration_smoke"]
+        )  # Called once per run
 
     def test_stateful_property_with_model(self):
         """Test stateful property with a model."""
@@ -106,9 +110,9 @@ class TestStateful(unittest.TestCase):
         prop = statefulProperty(
             Gen.just(Counter()),
             action_gen,
-            max_actions=20,
-            num_runs=3,
-            seed=123,
+            max_actions=ACTION_COUNTS["stateful_integration_model"],
+            num_runs=RUN_COUNTS["stateful_integration_model"],
+            seed=RANDOM_SEEDS["stateful_integration_model"],
             initial_model_gen=Gen.just(CounterModel()),
         )
 
@@ -135,9 +139,9 @@ class TestStateful(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=100), min_length=0, max_length=10),
             action_gen,
-            max_actions=30,
-            num_runs=3,
-            seed=456,
+            max_actions=ACTION_COUNTS["stateful_integration_assertions"],
+            num_runs=RUN_COUNTS["stateful_integration_model"],
+            seed=RANDOM_SEEDS["stateful_integration_assertions"],
         )
 
         # This should not raise an exception
@@ -161,9 +165,9 @@ class TestStateful(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=5),
             action_gen,
-            max_actions=20,
-            num_runs=2,
-            seed=789,
+            max_actions=ACTION_COUNTS["stateful_integration_model"],
+            num_runs=RUN_COUNTS["stateful_integration_weighted"],
+            seed=RANDOM_SEEDS["stateful_integration_weighted"],
         )
 
         prop.go()
@@ -207,7 +211,11 @@ class TestStateful(unittest.TestCase):
         )
 
         prop = simpleStatefulProperty(
-            Gen.just(ComplexState()), action_gen, max_actions=15, num_runs=2, seed=999
+            Gen.just(ComplexState()),
+            action_gen,
+            max_actions=ACTION_COUNTS["stateful_integration_complex"],
+            num_runs=RUN_COUNTS["stateful_integration_weighted"],
+            seed=RANDOM_SEEDS["stateful_integration_complex"],
         )
 
         prop.go()
@@ -222,9 +230,9 @@ class TestStateful(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=5),
             failing_action,
-            max_actions=5,
-            num_runs=1,
-            seed=111,
+            max_actions=ACTION_COUNTS["stateful_integration_edge"],
+            num_runs=RUN_COUNTS["stateful_integration_edge"],
+            seed=RANDOM_SEEDS["stateful_integration_failure"],
         )
 
         # This should raise a PropertyTestError
@@ -234,11 +242,9 @@ class TestStateful(unittest.TestCase):
     def test_stateful_property_with_different_seeds(self):
         """Test that different seeds produce different behavior."""
         # Simple action
-        action_gen = Gen.just(
-            SimpleAction(
-                lambda obj: (
-                    obj.append(random.randint(1, 100)) if obj is not None else None
-                )
+        action_gen = Gen.int(min_value=1, max_value=100).map(
+            lambda value: SimpleAction(
+                lambda obj: obj.append(value) if obj is not None else None
             )
         )
 
@@ -246,17 +252,17 @@ class TestStateful(unittest.TestCase):
         prop1 = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=3),
             action_gen,
-            max_actions=5,
-            num_runs=1,
-            seed=111,
+            max_actions=ACTION_COUNTS["stateful_integration_edge"],
+            num_runs=RUN_COUNTS["stateful_integration_edge"],
+            seed=RANDOM_SEEDS["stateful_integration_seed_a"],
         )
 
         prop2 = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=3),
             action_gen,
-            max_actions=5,
-            num_runs=1,
-            seed=222,
+            max_actions=ACTION_COUNTS["stateful_integration_edge"],
+            num_runs=RUN_COUNTS["stateful_integration_edge"],
+            seed=RANDOM_SEEDS["stateful_integration_seed_b"],
         )
 
         # Both should run without error (different seeds should produce different results)
@@ -271,8 +277,8 @@ class TestStateful(unittest.TestCase):
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=3),
             action_gen,
             max_actions=0,  # Zero actions
-            num_runs=1,
-            seed=333,
+            num_runs=RUN_COUNTS["stateful_integration_edge"],
+            seed=RANDOM_SEEDS["stateful_integration_zero_actions"],
         )
 
         # This should still run (just no actions executed)
@@ -287,9 +293,9 @@ class TestStateful(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=1, max_value=10), min_length=0, max_length=3),
             action_gen,
-            max_actions=10,
-            num_runs=1,
-            seed=444,
+            max_actions=ACTION_COUNTS["stateful_integration_single_action"],
+            num_runs=RUN_COUNTS["stateful_integration_edge"],
+            seed=RANDOM_SEEDS["stateful_integration_single_action"],
         )
 
         prop.go()

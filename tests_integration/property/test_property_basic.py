@@ -8,6 +8,7 @@ with various function signatures and edge cases.
 import unittest
 
 from python_proptest import Gen, Property, PropertyTestError, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestPropertyBasic(unittest.TestCase):
@@ -24,7 +25,7 @@ class TestPropertyBasic(unittest.TestCase):
             property_func,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -40,7 +41,7 @@ class TestPropertyBasic(unittest.TestCase):
             property_func,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -51,7 +52,9 @@ class TestPropertyBasic(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -66,7 +69,7 @@ class TestPropertyBasic(unittest.TestCase):
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -83,7 +86,7 @@ class TestPropertyBasic(unittest.TestCase):
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -99,7 +102,7 @@ class TestPropertyBasic(unittest.TestCase):
             Gen.str(min_length=0, max_length=10),
             Gen.bool(),
             Gen.float(min_value=0.0, max_value=1.0),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -112,7 +115,7 @@ class TestPropertyBasic(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -127,7 +130,7 @@ class TestPropertyBasic(unittest.TestCase):
             Gen.dict(
                 Gen.str(min_length=1, max_length=3), Gen.int(min_value=0, max_value=10)
             ),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         assert result is True
 
@@ -146,7 +149,9 @@ class TestPropertyBasic(unittest.TestCase):
             max_length=3,
         )
 
-        result = run_for_all(property_func, nested_gen, num_runs=10)
+        result = run_for_all(
+            property_func, nested_gen, num_runs=RUN_COUNTS["property_contract"]
+        )
         assert result is True
 
     def test_property_with_seed_reproducibility(self):
@@ -157,11 +162,17 @@ class TestPropertyBasic(unittest.TestCase):
 
         # Run with same seed twice
         result1 = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         result2 = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         assert result1 is True
@@ -176,7 +187,7 @@ class TestPropertyBasic(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
             seed="test_seed",
         )
         assert result is True
@@ -200,7 +211,9 @@ class TestPropertyBasic(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=1
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["tiny"],
         )
         assert result is True
 
@@ -211,7 +224,9 @@ class TestPropertyBasic(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=1000
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["random_distribution_sweep"],
         )
         assert result is True
 
@@ -221,7 +236,7 @@ class TestPropertyBasic(unittest.TestCase):
         def property_func(x):
             return True
 
-        prop = Property(property_func, num_runs=10)
+        prop = Property(property_func, num_runs=RUN_COUNTS["property_contract"])
         result = prop.for_all(Gen.int(min_value=0, max_value=100))
         assert result is True
 
@@ -231,7 +246,11 @@ class TestPropertyBasic(unittest.TestCase):
         def property_func(x):
             return True
 
-        prop = Property(property_func, num_runs=10, seed=42)
+        prop = Property(
+            property_func,
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         result = prop.for_all(Gen.int(min_value=0, max_value=100))
         assert result is True
 
@@ -245,7 +264,9 @@ class TestPropertyBasic(unittest.TestCase):
 
         # Use Gen.just() to guarantee the exception is raised
         with self.assertRaises(PropertyTestError):
-            run_for_all(property_func, Gen.just(-5), num_runs=10)
+            run_for_all(
+                property_func, Gen.just(-5), num_runs=RUN_COUNTS["property_contract"]
+            )
 
     def test_property_with_failing_condition(self):
         """Test property with failing condition."""
@@ -255,7 +276,9 @@ class TestPropertyBasic(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=50, max_value=100), num_runs=10
+                property_func,
+                Gen.int(min_value=50, max_value=100),
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
         # Should have failing input information
@@ -275,7 +298,7 @@ class TestPropertyBasic(unittest.TestCase):
                 Gen.int(min_value=40, max_value=50),
                 Gen.int(min_value=40, max_value=50),
                 Gen.int(min_value=40, max_value=50),
-                num_runs=10,
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
         # Should have failing input information
@@ -291,7 +314,7 @@ class TestPropertyBasic(unittest.TestCase):
             return True
 
         with self.assertRaises(ValueError):
-            run_for_all(property_func, num_runs=10)
+            run_for_all(property_func, num_runs=RUN_COUNTS["property_contract"])
 
     def test_property_with_wrong_number_of_arguments_raises_error(self):
         """Test that property with wrong number of arguments raises error."""
@@ -307,5 +330,5 @@ class TestPropertyBasic(unittest.TestCase):
                 property_func,
                 Gen.int(min_value=0, max_value=100),
                 Gen.int(min_value=0, max_value=100),
-                num_runs=10,
+                num_runs=RUN_COUNTS["property_contract"],
             )

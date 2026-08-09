@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestTupleShrinking(unittest.TestCase):
@@ -23,7 +24,7 @@ class TestTupleShrinking(unittest.TestCase):
                     Gen.int(min_value=0, max_value=10),
                     Gen.int(min_value=0, max_value=10),
                 ),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should have shrunk tuple components

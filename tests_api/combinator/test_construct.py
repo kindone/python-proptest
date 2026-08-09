@@ -4,6 +4,7 @@ import unittest
 from dataclasses import dataclass
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 @dataclass
@@ -29,7 +30,9 @@ class TestConstructCombinator(unittest.TestCase):
                 isinstance(point, Point) and -5 <= point.x <= 5 and -5 <= point.y <= 5
             )
 
-        run_for_all(property_under_test, point_gen, num_runs=100)
+        run_for_all(
+            property_under_test, point_gen, num_runs=RUN_COUNTS["combinator_construct"]
+        )
 
     def test_construct_propagates_shrinks(self):
         """Shrinking underlying generators should construct new instances."""
@@ -41,7 +44,7 @@ class TestConstructCombinator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda _: False, point_gen, num_runs=1)
+            run_for_all(lambda _: False, point_gen, num_runs=RUN_COUNTS["tiny"])
 
         error = ctx.exception
         self.assertIsNotNone(error.minimal_inputs)

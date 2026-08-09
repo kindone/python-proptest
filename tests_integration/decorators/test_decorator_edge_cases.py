@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from python_proptest import Gen, for_all, run_property_test
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class TestDecoratorEdgeCases(unittest.TestCase):
@@ -126,12 +127,15 @@ class TestDecoratorEdgeCases(unittest.TestCase):
         from python_proptest import settings
 
         @for_all(Gen.int())
-        @settings(num_runs=50)
+        @settings(num_runs=RUN_COUNTS["decorator_failure_guard"])
         def test_with_settings(x: int):
             assert x == x
 
         self.assertTrue(hasattr(test_with_settings, "_proptest_settings"))
-        self.assertEqual(test_with_settings._proptest_settings.get("num_runs"), 50)
+        self.assertEqual(
+            test_with_settings._proptest_settings.get("num_runs"),
+            RUN_COUNTS["decorator_failure_guard"],
+        )
 
     def test_decorator_with_existing_matrix(self):
         """Test decorator preserves existing matrix."""
@@ -192,19 +196,21 @@ class TestDecoratorEdgeCases(unittest.TestCase):
     def test_decorator_with_custom_seed(self):
         """Test decorator with custom seed."""
 
-        @for_all(Gen.int(), seed=42)
+        @for_all(Gen.int(), seed=RANDOM_SEEDS["compatibility"])
         def test_with_seed(x: int):
             assert x == x
 
-        self.assertEqual(test_with_seed._proptest_seed, 42)
+        self.assertEqual(test_with_seed._proptest_seed, RANDOM_SEEDS["compatibility"])
         test_with_seed()
 
     def test_decorator_with_custom_num_runs(self):
         """Test decorator with custom num_runs."""
 
-        @for_all(Gen.int(), num_runs=50)
+        @for_all(Gen.int(), num_runs=RUN_COUNTS["decorator_failure_guard"])
         def test_with_runs(x: int):
             assert x == x
 
-        self.assertEqual(test_with_runs._proptest_num_runs, 50)
+        self.assertEqual(
+            test_with_runs._proptest_num_runs, RUN_COUNTS["decorator_failure_guard"]
+        )
         test_with_runs()

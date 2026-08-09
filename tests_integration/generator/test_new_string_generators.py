@@ -2,10 +2,10 @@
 Tests for the new string generators that match the original Dart project.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 class TestNewStringGenerators(unittest.TestCase):
@@ -49,15 +49,15 @@ class TestNewStringGenerators(unittest.TestCase):
         """Test that ascii_string generates different characters than regular string generator."""
         # Generate some ASCII strings
         ascii_samples = []
-        for _ in range(10):
-            rng = random.Random(42 + _)
+        for offset in range(SAMPLE_COUNTS["generator_smoke_samples"]):
+            rng = seeded_random(RANDOM_SEEDS["compatibility"] + offset)
             shrinkable = Gen.ascii_string(min_length=5, max_length=5).generate(rng)
             ascii_samples.append(shrinkable.value)
 
         # Generate some regular strings
         regular_samples = []
-        for _ in range(10):
-            rng = random.Random(42 + _)
+        for offset in range(SAMPLE_COUNTS["generator_smoke_samples"]):
+            rng = seeded_random(RANDOM_SEEDS["compatibility"] + offset)
             shrinkable = Gen.str(min_length=5, max_length=5).generate(rng)
             regular_samples.append(shrinkable.value)
 

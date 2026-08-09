@@ -4,10 +4,10 @@ This demonstrates that Gen.chain() is available through the public API
 and works as expected for creating dependent tuple generation.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RUN_COUNTS, SAMPLE_COUNTS, seeded_random
 
 
 class TestChainPublicAPI(unittest.TestCase):
@@ -26,8 +26,9 @@ class TestChainPublicAPI(unittest.TestCase):
         )
 
         # Verify generated dates are valid
-        for _ in range(20):
-            month, day = date_gen.generate(random.Random()).value
+        rng = seeded_random()
+        for _ in range(SAMPLE_COUNTS["chain_dependency"]):
+            month, day = date_gen.generate(rng).value
             self.assertGreaterEqual(month, 1)
             self.assertLessEqual(month, 12)
             self.assertGreaterEqual(day, 1)
@@ -38,8 +39,9 @@ class TestChainPublicAPI(unittest.TestCase):
         range_gen = Gen.int(5, 15).chain(lambda start: Gen.int(start, start + 10))
 
         # Verify end >= start and within expected range
-        for _ in range(20):
-            start, end = range_gen.generate(random.Random()).value
+        rng = seeded_random()
+        for _ in range(SAMPLE_COUNTS["chain_dependency"]):
+            start, end = range_gen.generate(rng).value
             self.assertGreaterEqual(start, 5)
             self.assertLessEqual(start, 15)
             self.assertGreaterEqual(end, start)
@@ -54,8 +56,9 @@ class TestChainPublicAPI(unittest.TestCase):
             )
         )
 
-        for _ in range(20):
-            base, (mid, end) = gen.generate(random.Random()).value
+        rng = seeded_random()
+        for _ in range(SAMPLE_COUNTS["chain_dependency"]):
+            base, (mid, end) = gen.generate(rng).value
             self.assertGreaterEqual(mid, base)
             self.assertLessEqual(mid, base + 5)
             self.assertGreaterEqual(end, mid)
@@ -65,7 +68,8 @@ class TestChainPublicAPI(unittest.TestCase):
         """Test chain combinator with property-based testing."""
 
         @run_for_all(
-            Gen.chain(Gen.int(1, 100), lambda x: Gen.int(x, x + 50)), num_runs=50
+            Gen.chain(Gen.int(1, 100), lambda x: Gen.int(x, x + 50)),
+            num_runs=RUN_COUNTS["chain_property"],
         )
         def test_range_property(pair):
             start, end = pair
@@ -81,8 +85,9 @@ class TestChainPublicAPI(unittest.TestCase):
             )
         )
 
-        for _ in range(10):
-            first, second = list_gen.generate(random.Random()).value
+        rng = seeded_random()
+        for _ in range(SAMPLE_COUNTS["chain_short_dependency"]):
+            first, second = list_gen.generate(rng).value
             self.assertGreaterEqual(len(second), len(first))
             self.assertLessEqual(len(second), len(first) + 3)
 
@@ -97,8 +102,9 @@ class TestChainPublicAPI(unittest.TestCase):
 
         gen = Gen.int(1, 10).chain(next_level_generator)
 
-        for _ in range(20):
-            base, next_val = gen.generate(random.Random()).value
+        rng = seeded_random()
+        for _ in range(SAMPLE_COUNTS["chain_dependency"]):
+            base, next_val = gen.generate(rng).value
             if base < 5:
                 self.assertGreaterEqual(next_val, base + 1)
                 self.assertLessEqual(next_val, base + 3)

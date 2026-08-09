@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestBoolShrinking(unittest.TestCase):
@@ -16,7 +17,11 @@ class TestBoolShrinking(unittest.TestCase):
             return not b
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, Gen.bool(), num_runs=50)
+            run_for_all(
+                property_func,
+                Gen.bool(),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # Should find True as failing value
         failing_input = exc_info.exception.failing_inputs[0]

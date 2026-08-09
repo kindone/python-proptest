@@ -3,12 +3,16 @@
 import unittest
 
 from python_proptest import Gen, for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestUnicodeGenerators(unittest.TestCase):
     """Validate unicode string and char generators."""
 
-    @for_all(Gen.unicode_string(min_length=1, max_length=3), num_runs=200)
+    @for_all(
+        Gen.unicode_string(min_length=1, max_length=3),
+        num_runs=RUN_COUNTS["generator_deep_contract"],
+    )
     def test_unicode_string_range(self, value: str):
         """Unicode string generator can emit characters beyond ASCII."""
 

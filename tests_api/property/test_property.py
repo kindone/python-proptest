@@ -7,6 +7,7 @@ from python_proptest import Gen, Property, PropertyTestError, run_for_all
 from python_proptest.core.generator import Generator
 from python_proptest.core.shrinker import Shrinkable
 from python_proptest.core.stream import Stream
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS
 
 
 class FixedShrinkGenerator(Generator[int]):
@@ -30,7 +31,7 @@ class TestPropertyModule(unittest.TestCase):
             property_func,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -44,7 +45,7 @@ class TestPropertyModule(unittest.TestCase):
             property_func,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -55,7 +56,9 @@ class TestPropertyModule(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -70,7 +73,7 @@ class TestPropertyModule(unittest.TestCase):
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -87,7 +90,7 @@ class TestPropertyModule(unittest.TestCase):
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -103,7 +106,7 @@ class TestPropertyModule(unittest.TestCase):
             Gen.str(min_length=0, max_length=10),
             Gen.bool(),
             Gen.float(min_value=0.0, max_value=1.0),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -116,7 +119,7 @@ class TestPropertyModule(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.list(Gen.int(min_value=0, max_value=10), min_length=0, max_length=5),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -132,7 +135,7 @@ class TestPropertyModule(unittest.TestCase):
                 Gen.str(min_length=1, max_length=3),
                 Gen.int(min_value=0, max_value=10),
             ),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
         )
         self.assertTrue(result)
 
@@ -151,7 +154,9 @@ class TestPropertyModule(unittest.TestCase):
             max_length=3,
         )
 
-        result = run_for_all(property_func, nested_gen, num_runs=10)
+        result = run_for_all(
+            property_func, nested_gen, num_runs=RUN_COUNTS["property_contract"]
+        )
         self.assertTrue(result)
 
     def test_property_with_seed_reproducibility(self):
@@ -161,11 +166,17 @@ class TestPropertyModule(unittest.TestCase):
             return True
 
         result1 = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         result2 = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         self.assertTrue(result1)
@@ -180,7 +191,7 @@ class TestPropertyModule(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100),
-            num_runs=10,
+            num_runs=RUN_COUNTS["property_contract"],
             seed="test_seed",
         )
         self.assertTrue(result)
@@ -203,7 +214,9 @@ class TestPropertyModule(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=1
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["tiny"],
         )
         self.assertTrue(result)
 
@@ -214,7 +227,9 @@ class TestPropertyModule(unittest.TestCase):
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=1000
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["random_distribution_sweep"],
         )
         self.assertTrue(result)
 
@@ -224,7 +239,7 @@ class TestPropertyModule(unittest.TestCase):
         def property_func(x):
             return True
 
-        prop = Property(property_func, num_runs=10)
+        prop = Property(property_func, num_runs=RUN_COUNTS["property_contract"])
         result = prop.for_all(Gen.int(min_value=0, max_value=100))
         self.assertTrue(result)
 
@@ -234,7 +249,11 @@ class TestPropertyModule(unittest.TestCase):
         def property_func(x):
             return True
 
-        prop = Property(property_func, num_runs=10, seed=42)
+        prop = Property(
+            property_func,
+            num_runs=RUN_COUNTS["property_contract"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         result = prop.for_all(Gen.int(min_value=0, max_value=100))
         self.assertTrue(result)
 
@@ -251,8 +270,8 @@ class TestPropertyModule(unittest.TestCase):
         prop = Property(property_func)
 
         returned = (
-            prop.set_num_runs(3)
-            .set_seed(42)
+            prop.set_num_runs(RUN_COUNTS["decorator_lifecycle_settings"])
+            .set_seed(RANDOM_SEEDS["compatibility"])
             .set_max_duration_ms(None)
             .set_on_startup(lambda: startup_calls.append("start"))
             .set_on_cleanup(lambda: cleanup_calls.append("cleanup"))
@@ -260,9 +279,9 @@ class TestPropertyModule(unittest.TestCase):
 
         self.assertIs(returned, prop)
         self.assertTrue(prop.for_all(Gen.int(min_value=0, max_value=100)))
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(len(startup_calls), 3)
-        self.assertEqual(len(cleanup_calls), 3)
+        self.assertEqual(len(calls), RUN_COUNTS["decorator_lifecycle_settings"])
+        self.assertEqual(len(startup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
+        self.assertEqual(len(cleanup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
 
     def test_property_max_duration_zero_skips_random_runs(self):
         """A zero-duration budget prevents starting random trials."""
@@ -274,7 +293,7 @@ class TestPropertyModule(unittest.TestCase):
 
         result = (
             Property(property_func)
-            .set_num_runs(100)
+            .set_num_runs(RUN_COUNTS["property_duration_guard"])
             .set_max_duration_ms(0)
             .for_all(Gen.int(min_value=0, max_value=100))
         )
@@ -294,8 +313,8 @@ class TestPropertyModule(unittest.TestCase):
             run_for_all(
                 property_func,
                 Gen.int(min_value=1, max_value=10),
-                num_runs=1,
-                seed=42,
+                num_runs=RUN_COUNTS["tiny"],
+                seed=RANDOM_SEEDS["compatibility"],
                 on_startup=lambda: startup_calls.append("start"),
                 on_cleanup=lambda: cleanup_calls.append("cleanup"),
             )
@@ -314,7 +333,7 @@ class TestPropertyModule(unittest.TestCase):
         result = run_for_all(
             property_func,
             Gen.int(min_value=0, max_value=100),
-            num_runs=100,
+            num_runs=RUN_COUNTS["property_duration_guard"],
             max_duration_ms=0,
         )
 
@@ -331,8 +350,8 @@ class TestPropertyModule(unittest.TestCase):
 
         prop = (
             Property(property_func)
-            .set_num_runs(1)
-            .set_seed(42)
+            .set_num_runs(RUN_COUNTS["tiny"])
+            .set_seed(RANDOM_SEEDS["compatibility"])
             .set_shrink_max_retries(2)
             .set_shrink_timeout_ms(1000)
             .set_shrink_retry_timeout_ms(1000)
@@ -343,8 +362,11 @@ class TestPropertyModule(unittest.TestCase):
         with self.assertRaises(PropertyTestError):
             prop.for_all(FixedShrinkGenerator())
 
+        expected_total_runs = RUN_COUNTS["tiny"] + 2
         self.assertTrue(stats)
-        self.assertTrue(all(item["total_runs"] == 3 for item in stats))
+        self.assertTrue(
+            all(item["total_runs"] == expected_total_runs for item in stats)
+        )
         self.assertTrue(any(item["num_reproduced"] > 0 for item in stats))
         self.assertIn("shrinking found simpler failing arg", output.getvalue())
 
@@ -371,7 +393,11 @@ class TestPropertyModule(unittest.TestCase):
             return x < 0
 
         with self.assertRaises(PropertyTestError):
-            run_for_all(property_func, Gen.int(min_value=0, max_value=10), num_runs=5)
+            run_for_all(
+                property_func,
+                Gen.int(min_value=0, max_value=10),
+                num_runs=RUN_COUNTS["property_exception"],
+            )
 
     def test_property_with_exception_handling(self):
         """Exceptions inside predicates bubble up as PropertyTestError."""
@@ -383,7 +409,9 @@ class TestPropertyModule(unittest.TestCase):
 
         # Use Gen.just() to guarantee the exception is raised
         with self.assertRaises(PropertyTestError):
-            run_for_all(property_func, Gen.just(-5), num_runs=10)
+            run_for_all(
+                property_func, Gen.just(-5), num_runs=RUN_COUNTS["property_contract"]
+            )
 
     def test_property_exception_is_wrapped_in_property_test_error(self):
         """Exceptions raised in predicates surface as PropertyTestError."""
@@ -392,7 +420,11 @@ class TestPropertyModule(unittest.TestCase):
             raise ValueError("boom")
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(property_func, Gen.int(min_value=0, max_value=10), num_runs=5)
+            run_for_all(
+                property_func,
+                Gen.int(min_value=0, max_value=10),
+                num_runs=RUN_COUNTS["property_exception"],
+            )
 
         self.assertIn("boom", str(ctx.exception))
 
@@ -404,7 +436,9 @@ class TestPropertyModule(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.int(min_value=50, max_value=100), num_runs=10
+                property_func,
+                Gen.int(min_value=50, max_value=100),
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
         failing_inputs = exc_info.exception.failing_inputs
@@ -424,7 +458,7 @@ class TestPropertyModule(unittest.TestCase):
                 Gen.int(min_value=40, max_value=50),
                 Gen.int(min_value=40, max_value=50),
                 Gen.int(min_value=40, max_value=50),
-                num_runs=10,
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
         failing_inputs = exc_info.exception.failing_inputs
@@ -440,7 +474,7 @@ class TestPropertyModule(unittest.TestCase):
             return True
 
         with self.assertRaises(ValueError):
-            run_for_all(property_func, num_runs=10)
+            run_for_all(property_func, num_runs=RUN_COUNTS["property_contract"])
 
     def test_property_with_wrong_number_of_arguments_raises_error(self):
         """Mismatch between predicate arity and generators raises helpful errors."""
@@ -453,7 +487,7 @@ class TestPropertyModule(unittest.TestCase):
                 property_func,
                 Gen.int(min_value=0, max_value=100),
                 Gen.int(min_value=0, max_value=100),
-                num_runs=10,
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
     def test_property_fail_with_shrink(self):
@@ -472,7 +506,7 @@ class TestPropertyModule(unittest.TestCase):
                 Gen.int(
                     min_value=-50, max_value=250
                 ),  # Will generate values outside [-20, 200)
-                num_runs=10,
+                num_runs=RUN_COUNTS["property_contract"],
             )
 
         # Should have shrunk to minimal failing values

@@ -3,10 +3,14 @@
 This demonstrates the aggregate and accumulate features with executable tests.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import (
+    SAMPLE_COUNTS,
+    sample_values,
+    seeded_random,
+)
 
 
 class TestAggregateDemo(unittest.TestCase):
@@ -18,8 +22,7 @@ class TestAggregateDemo(unittest.TestCase):
             Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=5, max_size=8
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertGreaterEqual(len(result), 5)
             self.assertLessEqual(len(result), 8)
             # Verify increasing property
@@ -35,8 +38,7 @@ class TestAggregateDemo(unittest.TestCase):
             max_size=15,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertEqual(result[0], 50)  # Always starts at 50
             self.assertGreaterEqual(len(result), 10)
             self.assertLessEqual(len(result), 15)
@@ -51,8 +53,7 @@ class TestAggregateDemo(unittest.TestCase):
             lambda n: Gen.int(n + 1, n + 10), min_size=4, max_size=7
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertGreaterEqual(len(result), 4)
             self.assertLessEqual(len(result), 7)
             # Verify strictly increasing
@@ -72,8 +73,7 @@ class TestAccumulateDemo(unittest.TestCase):
             max_size=20,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             # Result is a single integer, not a list
             self.assertIsInstance(result, int)
             self.assertGreaterEqual(result, 0)
@@ -88,8 +88,7 @@ class TestAccumulateDemo(unittest.TestCase):
             max_size=10,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             # Result should be a float > 100 (growth)
             self.assertIsInstance(result, float)
             self.assertGreater(result, 100.0)
@@ -100,8 +99,7 @@ class TestAccumulateDemo(unittest.TestCase):
             lambda n: Gen.int(n + 1, n + 5), min_size=10, max_size=15
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(result, int)
             # After 10-15 steps of +1 to +5, should be significantly larger
             self.assertGreater(result, 10)
@@ -115,7 +113,7 @@ class TestAggregateVsAccumulate(unittest.TestCase):
         gen = Gen.aggregate(
             Gen.int(0, 5), lambda n: Gen.int(n, n + 3), min_size=5, max_size=5
         )
-        result = gen.generate(random.Random()).value
+        result = gen.generate(seeded_random()).value
 
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 5)
@@ -125,7 +123,7 @@ class TestAggregateVsAccumulate(unittest.TestCase):
         gen = Gen.accumulate(
             Gen.int(0, 5), lambda n: Gen.int(n, n + 3), min_size=5, max_size=5
         )
-        result = gen.generate(random.Random()).value
+        result = gen.generate(seeded_random()).value
 
         # Returns single int, not list
         self.assertIsInstance(result, int)
@@ -143,8 +141,9 @@ class TestIntegration(unittest.TestCase):
             )
         )
 
-        for _ in range(10):
-            base, sequence = gen.generate(random.Random()).value
+        for base, sequence in sample_values(
+            gen, SAMPLE_COUNTS["aggregate_short_samples"]
+        ):
             self.assertIsInstance(sequence, list)
             self.assertGreaterEqual(len(sequence), 3)
             self.assertLessEqual(len(sequence), 5)
@@ -161,8 +160,7 @@ class TestIntegration(unittest.TestCase):
             max_length=5,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(result, list)
             self.assertGreaterEqual(len(result), 3)
             self.assertLessEqual(len(result), 5)

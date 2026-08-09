@@ -1,10 +1,16 @@
 """Tests for aggregate and accumulate generator combinators."""
 
-import random
 import unittest
 
 from python_proptest import run_for_all
 from python_proptest.core.generator import Gen
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    sample_values,
+    seeded_random,
+)
 
 
 class TestAggregate(unittest.TestCase):
@@ -18,7 +24,11 @@ class TestAggregate(unittest.TestCase):
 
         # Test using run_for_all
         # Test using run_for_all as decorator
-        @run_for_all(gen, num_runs=20, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_aggregate(values):
             # Check size constraints
             self.assertGreaterEqual(len(values), 3)
@@ -40,8 +50,7 @@ class TestAggregate(unittest.TestCase):
 
         # Generate many times to increase chance of empty list
         found_empty = False
-        for _ in range(100):
-            values = gen.generate(random.Random()).value
+        for values in sample_values(gen, SAMPLE_COUNTS["aggregate_search_samples"]):
             if len(values) == 0:
                 found_empty = True
                 break
@@ -54,8 +63,7 @@ class TestAggregate(unittest.TestCase):
             Gen.int(0, 100), lambda n: Gen.int(n, n + 5), min_size=1, max_size=1
         )
 
-        for _ in range(10):
-            values = gen.generate(random.Random()).value
+        for values in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertEqual(len(values), 1)
             self.assertGreaterEqual(values[0], 0)
             self.assertLessEqual(values[0], 100)
@@ -70,7 +78,11 @@ class TestAggregate(unittest.TestCase):
         )
 
         # Test using run_for_all decorator - auto-executes!
-        @run_for_all(gen, num_runs=20, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_random_walk(values):
             self.assertEqual(values[0], 50, "Should start at 50")
 
@@ -93,7 +105,11 @@ class TestAggregate(unittest.TestCase):
         )
 
         # Test using run_for_all as decorator
-        @run_for_all(gen, num_runs=20, seed=42)
+        @run_for_all(
+            gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_strict_increasing(values):
             # Check strictly increasing
             for i in range(1, len(values)):
@@ -109,8 +125,7 @@ class TestAggregate(unittest.TestCase):
             lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
         )
 
-        for _ in range(10):
-            values = gen.generate(random.Random()).value
+        for values in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertGreaterEqual(len(values), 3)
             self.assertLessEqual(len(values), 5)
 
@@ -127,8 +142,7 @@ class TestAggregate(unittest.TestCase):
             max_size=5,
         )
 
-        for _ in range(20):
-            values = gen.generate(random.Random()).value
+        for values in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             self.assertGreaterEqual(len(values), 2)
             self.assertLessEqual(len(values), 5)
 
@@ -146,7 +160,7 @@ class TestAggregate(unittest.TestCase):
             Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=2, max_size=10
         )
 
-        shrinkable = gen.generate(random.Random())
+        shrinkable = gen.generate(seeded_random())
         original_length = len(shrinkable.value)
 
         if original_length > 2:
@@ -168,8 +182,7 @@ class TestAccumulate(unittest.TestCase):
             Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
         )
 
-        for _ in range(20):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             # Result should be a single integer
             self.assertIsInstance(value, int)
             # After 3-5 steps starting from 0-10, value should be at least initial
@@ -181,8 +194,7 @@ class TestAccumulate(unittest.TestCase):
             Gen.int(0, 5), lambda n: Gen.int(n + 1, n + 10), min_size=5, max_size=5
         )
 
-        for _ in range(20):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             # After 5 steps of increasing by at least 1 each time
             # Final value should be >= initial (0) + 5 steps * 1 = 5
             self.assertGreaterEqual(
@@ -197,8 +209,7 @@ class TestAccumulate(unittest.TestCase):
 
         # Generate many times to possibly see zero-step case
         found_initial_range = False
-        for _ in range(100):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_search_samples"]):
             if 10 <= value <= 20:
                 found_initial_range = True
                 # This could be zero steps
@@ -218,8 +229,7 @@ class TestAccumulate(unittest.TestCase):
             max_size=20,
         )
 
-        for _ in range(20):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             # Final position should be within bounds
             self.assertGreaterEqual(value, 0)
             self.assertLessEqual(value, 100)
@@ -230,8 +240,7 @@ class TestAccumulate(unittest.TestCase):
             lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
         )
 
-        for _ in range(10):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(value, int)
             self.assertGreaterEqual(value, 0)
 
@@ -244,8 +253,7 @@ class TestAccumulate(unittest.TestCase):
             max_size=5,
         )
 
-        for _ in range(20):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             self.assertIsInstance(value, str)
             # After 3-5 steps of growing by at least 1 each time
             # Final length should be >= initial (1) + 3 steps * 1 = 4
@@ -262,8 +270,7 @@ class TestAccumulate(unittest.TestCase):
             max_size=10,
         )
 
-        for _ in range(20):
-            value = gen.generate(random.Random()).value
+        for value in sample_values(gen, SAMPLE_COUNTS["aggregate_chain_samples"]):
             self.assertIsInstance(value, float)
             # After 5-10 steps of at least 1% growth each
             # Final should be > 100 * (1.01^5) ≈ 105.1
@@ -277,7 +284,7 @@ class TestAccumulate(unittest.TestCase):
             Gen.int(0, 100), lambda n: Gen.int(n, n + 10), min_size=3, max_size=10
         )
 
-        shrinkable = gen.generate(random.Random())
+        shrinkable = gen.generate(seeded_random())
 
         shrinks = shrinkable.shrinks().to_list()
         # Should have some shrinks
@@ -297,7 +304,7 @@ class TestAggregateAccumulateStaticAPI(unittest.TestCase):
             Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
         )
 
-        values = gen.generate(random.Random()).value
+        values = gen.generate(seeded_random()).value
         self.assertIsInstance(values, list)
         self.assertGreaterEqual(len(values), 3)
         self.assertLessEqual(len(values), 5)
@@ -308,7 +315,7 @@ class TestAggregateAccumulateStaticAPI(unittest.TestCase):
             Gen.int(0, 10), lambda n: Gen.int(n, n + 5), min_size=3, max_size=5
         )
 
-        value = gen.generate(random.Random()).value
+        value = gen.generate(seeded_random()).value
         self.assertIsInstance(value, int)
 
     def test_aggregate_and_accumulate_same_sequence(self):
@@ -316,11 +323,8 @@ class TestAggregateAccumulateStaticAPI(unittest.TestCase):
         # Both should go through same sequence, but aggregate keeps all,
         # accumulate keeps only final
 
-        # Use a fixed seed for reproducibility
-        import random
-
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random()
+        rng2 = seeded_random()
 
         aggregate_gen = Gen.aggregate(
             Gen.int(0, 5), lambda n: Gen.int(n, n + 3), min_size=5, max_size=5
@@ -356,8 +360,7 @@ class TestAggregateAccumulateIntegration(unittest.TestCase):
             )
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(result, tuple)
             self.assertEqual(len(result), 2)
             base, lst = result
@@ -377,8 +380,7 @@ class TestAggregateAccumulateIntegration(unittest.TestCase):
             max_length=5,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(result, list)
             self.assertGreaterEqual(len(result), 2)
             self.assertLessEqual(len(result), 5)
@@ -397,8 +399,7 @@ class TestAggregateAccumulateIntegration(unittest.TestCase):
             max_size=6,
         )
 
-        for _ in range(10):
-            result = gen.generate(random.Random()).value
+        for result in sample_values(gen, SAMPLE_COUNTS["aggregate_short_samples"]):
             self.assertIsInstance(result, list)
             for elem in result:
                 self.assertIsInstance(elem, tuple)

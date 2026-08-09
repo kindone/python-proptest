@@ -5,10 +5,15 @@ Tests cover basic usage, shrinking behavior, edge cases, and integration
 with other combinators.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, for_all, run_for_all
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    seeded_random,
+)
 
 
 class TestChainCombinator(unittest.TestCase):
@@ -16,7 +21,7 @@ class TestChainCombinator(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures."""
-        self.rng = random.Random(42)  # Fixed seed for reproducible tests
+        self.rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
     def test_simple_chain_static_api_function_style(self):
         """Test basic chain functionality with static API - function style."""
@@ -32,7 +37,11 @@ class TestChainCombinator(unittest.TestCase):
         )
 
         # Test using run_for_all as decorator
-        @run_for_all(date_gen, num_runs=20, seed=42)
+        @run_for_all(
+            date_gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_valid_date(date_tuple):
             self.assertIsInstance(date_tuple, tuple)
             self.assertEqual(len(date_tuple), 2)
@@ -49,8 +58,8 @@ class TestChainCombinator(unittest.TestCase):
                 1, [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
             ),
         ),
-        num_runs=20,
-        seed=42,
+        num_runs=RUN_COUNTS["decorator_run_for_all_chain"],
+        seed=RANDOM_SEEDS["compatibility"],
     )
     def test_simple_chain_static_api(self, date_tuple):
         """Test basic chain functionality with static API - decorator style."""
@@ -69,7 +78,11 @@ class TestChainCombinator(unittest.TestCase):
         chained_gen = Gen.int(1, 10).chain(lambda x: Gen.int(x, x + 10))
 
         # Test using run_for_all as decorator
-        @run_for_all(chained_gen, num_runs=15, seed=42)
+        @run_for_all(
+            chained_gen,
+            num_runs=RUN_COUNTS["decorator_run_for_all_aggregate"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_chain_dependency(pair):
             self.assertIsInstance(pair, tuple)
             base, dependent = pair
@@ -89,7 +102,9 @@ class TestChainCombinator(unittest.TestCase):
         )
 
         # Test using run_for_all as decorator
-        @run_for_all(triple_gen, num_runs=10, seed=42)
+        @run_for_all(
+            triple_gen, num_runs=RUN_COUNTS["smoke"], seed=RANDOM_SEEDS["compatibility"]
+        )
         def check_triple_dependency(triple):
             self.assertIsInstance(triple, tuple)
             self.assertEqual(len(triple), 3)
@@ -113,7 +128,9 @@ class TestChainCombinator(unittest.TestCase):
 
         # Test using run_for_all
         # Test using run_for_all as decorator
-        @run_for_all(string_gen, num_runs=10, seed=42)
+        @run_for_all(
+            string_gen, num_runs=RUN_COUNTS["smoke"], seed=RANDOM_SEEDS["compatibility"]
+        )
         def check_string_length(pair):
             self.assertIsInstance(pair, tuple)
             length, string = pair
@@ -137,7 +154,9 @@ class TestChainCombinator(unittest.TestCase):
             self.assertGreaterEqual(size, 2)
 
         # Test using run_for_all as decorator
-        @run_for_all(list_gen, num_runs=10, seed=42)
+        @run_for_all(
+            list_gen, num_runs=RUN_COUNTS["smoke"], seed=RANDOM_SEEDS["compatibility"]
+        )
         def check_list_size(pair):
             self.assertIsInstance(pair, tuple)
             size, lst = pair
@@ -185,7 +204,7 @@ class TestChainCombinator(unittest.TestCase):
         # Chain with a constant generator
         constant_chain = Gen.chain(Gen.just(42), lambda x: Gen.int(x, x + 10))
 
-        for _ in range(5):
+        for _ in range(SAMPLE_COUNTS["chain_minimal_dependency"]):
             shrinkable = constant_chain.generate(self.rng)
             constant, dependent = shrinkable.value
 
@@ -203,7 +222,11 @@ class TestChainCombinator(unittest.TestCase):
         )
 
         # Test using run_for_all as decorator
-        @run_for_all(extended_gen, num_runs=10, seed=42)
+        @run_for_all(
+            extended_gen,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         def check_nested_tuple(triple):
             self.assertIsInstance(triple, tuple)
             self.assertEqual(len(triple), 3)
@@ -227,7 +250,7 @@ class TestChainCombinator(unittest.TestCase):
         result = run_for_all(
             validate_chain_dependency,
             Gen.chain(Gen.int(1, 50), lambda x: Gen.int(x, x + 20)),
-            num_runs=50,
+            num_runs=RUN_COUNTS["chain_property"],
         )
         self.assertTrue(result)
 
@@ -261,7 +284,7 @@ class TestChainCombinator(unittest.TestCase):
             Gen.bool(), lambda b: Gen.int(0, 1) if b else Gen.int(10, 20)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["chain_short_dependency"]):
             shrinkable = mixed_chain.generate(self.rng)
             boolean, integer = shrinkable.value
 
@@ -293,7 +316,7 @@ class TestChainCombinator(unittest.TestCase):
 
         long_gen = build_long_chain()
 
-        for _ in range(5):
+        for _ in range(SAMPLE_COUNTS["chain_minimal_dependency"]):
             shrinkable = long_gen.generate(self.rng)
             a, b, c, d, e = shrinkable.value
 

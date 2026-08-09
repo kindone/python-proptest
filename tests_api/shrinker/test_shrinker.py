@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestShrinkingBehavior(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestShrinkingBehavior(unittest.TestCase):
                 property_func,
                 Gen.int(min_value=5, max_value=20),
                 Gen.int(min_value=5, max_value=20),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should have shrunk both arguments
@@ -44,7 +45,7 @@ class TestShrinkingBehavior(unittest.TestCase):
                 property_func,
                 Gen.int(min_value=0, max_value=20),
                 Gen.int(min_value=0, max_value=20),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         error = exc_info.exception
@@ -72,7 +73,7 @@ class TestShrinkingBehavior(unittest.TestCase):
                 Gen.int(min_value=5, max_value=20),
                 Gen.str(min_length=2, max_length=5),
                 Gen.bool(),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should have shrunk all arguments

@@ -5,10 +5,15 @@ These tests verify that flat_map correctly preserves RNG state during
 shrinking to ensure reproducible and deterministic behavior.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, Property, PropertyTestError
+from tests_api.support.profiles import (
+    COMPATIBILITY_SEED,
+    RUN_COUNTS,
+    seeded_random,
+    shrink_violations,
+)
 
 
 class TestFlatMapRNGPreservation(unittest.TestCase):
@@ -16,8 +21,8 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
 
     def test_flat_map_regeneration_determinism(self):
         """Test that regenerating during shrinking is deterministic."""
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random()
+        rng2 = seeded_random()
 
         gen = Gen.int(1, 5).flat_map(
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
@@ -45,7 +50,7 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
 
     def test_flat_map_regeneration_uses_correct_rng_state(self):
         """Test that regeneration uses the correct RNG state (after first generation)."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Generate first value
         first_gen = Gen.int(1, 5)
@@ -82,7 +87,7 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
             flat_map_gen = Gen.int(1, 5).flat_map(
                 lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
             )
-            rng_test = random.Random(42)
+            rng_test = seeded_random()
             flat_map_shrinkable = flat_map_gen.generate(rng_test)
 
             # Find the shrink that corresponds to shrinking first value
@@ -124,7 +129,11 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
         )
 
-        property_test = Property(failing_property, num_runs=50, seed=42)
+        property_test = Property(
+            failing_property,
+            num_runs=RUN_COUNTS["dependent_failure_replay"],
+            seed=COMPATIBILITY_SEED,
+        )
 
         # This should raise PropertyTestError with minimal counterexample
         with self.assertRaises(PropertyTestError) as exc_info:
@@ -145,9 +154,9 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
 
     def test_flat_map_shrink_tree_structure_consistency(self):
         """Test that flat_map produces consistent shrink tree structures."""
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
-        rng3 = random.Random(42)
+        rng1 = seeded_random()
+        rng2 = seeded_random()
+        rng3 = seeded_random()
 
         gen = Gen.int(1, 5).flat_map(
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
@@ -191,8 +200,8 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
 
     def test_flat_map_with_nested_flat_map(self):
         """Test flat_map with nested flat_map (regression test)."""
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random()
+        rng2 = seeded_random()
 
         # Nested flat_map: int -> list of ints -> list of strings
         gen = (
@@ -222,7 +231,7 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
 
     def test_flat_map_regeneration_maintains_constraints(self):
         """Test that regeneration during shrinking maintains constraints."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Generate a number, then generate a list of that length
         gen = Gen.int(2, 5).flat_map(
@@ -237,23 +246,11 @@ class TestFlatMapRNGPreservation(unittest.TestCase):
         self.assertGreaterEqual(len(root), 2)
         self.assertLessEqual(len(root), 5)
 
-        # All shrinks should also be lists
-        def check_all_shrinks(sh, depth=0, max_depth=5):
-            if depth > max_depth:
-                return []
-            problems = []
-            if not isinstance(sh.value, list):
-                problems.append(f"Not a list at depth {depth}: {sh.value}")
-            elif len(sh.value) > 0:
-                # Check that all elements are in range [1, 10]
-                for elem in sh.value:
-                    if not (1 <= elem <= 10):
-                        problems.append(f"Element {elem} out of range in {sh.value}")
-            for child in sh.shrinks().to_list():
-                problems.extend(check_all_shrinks(child, depth + 1, max_depth))
-            return problems
-
-        problems = check_all_shrinks(shrinkable)
+        problems = shrink_violations(
+            shrinkable,
+            lambda value: isinstance(value, list)
+            and all(1 <= elem <= 10 for elem in value),
+        )
         self.assertEqual(
             len(problems),
             0,

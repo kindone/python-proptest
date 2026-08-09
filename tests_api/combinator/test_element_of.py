@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestElementOf(unittest.TestCase):
@@ -17,7 +18,7 @@ class TestElementOf(unittest.TestCase):
         run_for_all(
             lambda value: value in pool,
             generator,
-            num_runs=50,
+            num_runs=RUN_COUNTS["generator_contract"],
         )
 
     def test_supports_mixed_types(self):
@@ -32,7 +33,11 @@ class TestElementOf(unittest.TestCase):
             observed_types.add(type(value))
             return value in pool
 
-        run_for_all(property_under_test, generator, num_runs=80)
+        run_for_all(
+            property_under_test,
+            generator,
+            num_runs=RUN_COUNTS["combinator_mid_contract"],
+        )
 
         self.assertGreaterEqual(len(observed_types), 2)
 

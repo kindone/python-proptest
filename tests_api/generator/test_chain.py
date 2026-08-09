@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 def _days_in_month(month: int) -> int:
@@ -19,7 +20,7 @@ class TestChainGenerator(unittest.TestCase):
             Gen.int(1, 12),
             lambda month: Gen.int(1, _days_in_month(month)),
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_static_chain_produces_valid_dates(self, pair):
         """Month/day pairs stay within the derived bounds."""
@@ -32,7 +33,7 @@ class TestChainGenerator(unittest.TestCase):
 
     @for_all(
         Gen.int(5, 15).chain(lambda start: Gen.int(start, start + 10)),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_fluent_chain_respects_dependency(self, pair):
         """Fluent ``chain`` ensures upper bound honours the base value."""
@@ -49,7 +50,7 @@ class TestChainGenerator(unittest.TestCase):
                 lambda mid: Gen.int(mid, mid + 5)
             )
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_nested_chain_dependencies(self, value):
         """Multiple chaining stages preserve relational constraints."""
@@ -68,7 +69,9 @@ class TestChainGenerator(unittest.TestCase):
         generator = Gen.chain(Gen.int(1, 12), lambda month: Gen.int(1, month))
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda pair: pair[1] > pair[0], generator, num_runs=1)
+            run_for_all(
+                lambda pair: pair[1] > pair[0], generator, num_runs=RUN_COUNTS["tiny"]
+            )
 
         minimal_month, minimal_day = ctx.exception.minimal_inputs[0]
         self.assertGreaterEqual(minimal_month, minimal_day)
@@ -83,7 +86,7 @@ class TestChainGenerator(unittest.TestCase):
                 max_length=size,
             ),
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_chain_combined_with_list(self, value):
         """Chaining over collection sizes adheres to derived bounds."""

@@ -4,10 +4,10 @@ that use pair shrinking (dictionaries, tuples) to ensure conditions are
 maintained throughout the shrink tree.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 class TestPairTransformCombinators(unittest.TestCase):
@@ -15,12 +15,12 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_dict_map_maintains_transformation(self):
         """Test that map on dict generator maintains transformation throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.dict(Gen.int(0, 100), Gen.int(0, 100), min_size=1, max_size=3).map(
             lambda d: {k * 2: v * 2 for k, v in d.items()}
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -52,12 +52,12 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_dict_filter_maintains_predicate(self):
         """Test that filter on dict generator maintains predicate throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.dict(Gen.int(0, 100), Gen.int(0, 100), min_size=1, max_size=3).filter(
             lambda d: sum(d.keys()) + sum(d.values()) > 50
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -89,14 +89,14 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_dict_map_then_filter_maintains_conditions(self):
         """Test that map then filter on dict generator maintains both conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.dict(Gen.int(0, 100), Gen.int(0, 100), min_size=1, max_size=3)
             .map(lambda d: {k * 2: v * 2 for k, v in d.items()})
             .filter(lambda d: sum(d.keys()) + sum(d.values()) > 100)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -130,14 +130,14 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_dict_filter_then_map_maintains_conditions(self):
         """Test that filter then map on dict generator maintains both conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.dict(Gen.int(0, 100), Gen.int(0, 100), min_size=1, max_size=3)
             .filter(lambda d: sum(d.keys()) + sum(d.values()) > 30)
             .map(lambda d: {k * 2: v * 2 for k, v in d.items()})
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -166,12 +166,12 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_tuple_map_maintains_transformation(self):
         """Test that map on tuple generator maintains transformation throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(0, 100), Gen.int(0, 100)).map(
             lambda t: (t[0] * 2, t[1] * 2)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -201,12 +201,12 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_tuple_filter_maintains_predicate(self):
         """Test that filter on tuple generator maintains predicate throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(0, 100), Gen.int(0, 100)).filter(
             lambda t: t[0] + t[1] > 50
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -236,14 +236,14 @@ class TestPairTransformCombinators(unittest.TestCase):
 
     def test_tuple_map_then_filter_maintains_conditions(self):
         """Test that map then filter on tuple generator maintains both conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.tuple(Gen.int(0, 100), Gen.int(0, 100))
             .map(lambda t: (t[0] * 2, t[1] * 2))
             .filter(lambda t: t[0] + t[1] > 100)
         )
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["combinator_short_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 

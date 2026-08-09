@@ -18,6 +18,7 @@ from python_proptest import (
 from python_proptest.core.generator import Generator
 from python_proptest.core.shrinker import Shrinkable
 from python_proptest.core.stream import Stream
+from tests_api.support.profiles import ACTION_COUNTS, RANDOM_SEEDS, RUN_COUNTS
 
 
 class FixedInitialGenerator(Generator[int]):
@@ -44,9 +45,9 @@ class TestStatefulProperty(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.list(Gen.int(min_value=0, max_value=100), min_length=0, max_length=20),
             action_gen,
-            max_actions=20,
-            num_runs=3,
-            seed=42,
+            max_actions=ACTION_COUNTS["weighted_sequence"],
+            num_runs=RUN_COUNTS["decorator_lifecycle_settings"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         # Should execute without error
@@ -82,9 +83,9 @@ class TestStatefulProperty(unittest.TestCase):
         prop = statefulProperty(
             Gen.just(Counter()),
             action_gen,
-            max_actions=10,
-            num_runs=2,
-            seed=123,
+            max_actions=ACTION_COUNTS["factory_smoke"],
+            num_runs=RUN_COUNTS["stateful_model_smoke"],
+            seed=RANDOM_SEEDS["stateful_model_smoke"],
             initial_model_gen=Gen.just(CounterModel()),
         )
 
@@ -97,13 +98,14 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=3,
+            num_runs=RUN_COUNTS["decorator_lifecycle_settings"],
         )
         prop.setOnStartup(callback)
         prop.go()
 
-        # Should be called once per run
-        self.assertEqual(callback.call_count, 3)
+        self.assertEqual(
+            callback.call_count, RUN_COUNTS["decorator_lifecycle_settings"]
+        )
 
     def test_cleanup_callbacks_are_called(self):
         """Cleanup callbacks execute after each test run."""
@@ -112,13 +114,14 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=3,
+            num_runs=RUN_COUNTS["decorator_lifecycle_settings"],
         )
         prop.setOnCleanup(callback)
         prop.go()
 
-        # Should be called once per run
-        self.assertEqual(callback.call_count, 3)
+        self.assertEqual(
+            callback.call_count, RUN_COUNTS["decorator_lifecycle_settings"]
+        )
 
     def test_cleanup_callbacks_on_failure(self):
         """Cleanup callbacks execute even when actions fail."""
@@ -133,7 +136,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(failing_action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(startup_callback)
         prop.setOnCleanup(cleanup_callback)
@@ -155,7 +158,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(startup1)
         prop.setOnStartup(startup2)
@@ -179,7 +182,7 @@ class TestStatefulProperty(unittest.TestCase):
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: action_callback())),
             max_actions=0,
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         prop.setOnStartup(startup_callback)
         prop.setOnCleanup(cleanup_callback)
@@ -207,15 +210,15 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(action),
-            max_actions=5,
-            num_runs=1,
+            max_actions=ACTION_COUNTS["bounded"],
+            num_runs=RUN_COUNTS["tiny"],
             initial_model_gen=Gen.just({"count": 0}),
         )
         prop.go()
 
         # Action should have been called at least once (1..5 actions per run)
         self.assertGreater(len(calls), 0)
-        self.assertLessEqual(len(calls), 5)
+        self.assertLessEqual(len(calls), ACTION_COUNTS["bounded"])
 
     def test_action_without_model_raises_error(self):
         """Action requiring model raises error when model not provided."""
@@ -227,7 +230,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
             # No initial_model_gen provided
         )
 
@@ -246,17 +249,17 @@ class TestStatefulProperty(unittest.TestCase):
         prop1 = simpleStatefulProperty(
             Gen.just([]),
             action_gen,
-            max_actions=5,
-            num_runs=1,
-            seed=42,
+            max_actions=ACTION_COUNTS["bounded"],
+            num_runs=RUN_COUNTS["tiny"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         prop2 = simpleStatefulProperty(
             Gen.just([]),
             action_gen,
-            max_actions=5,
-            num_runs=1,
-            seed=42,
+            max_actions=ACTION_COUNTS["bounded"],
+            num_runs=RUN_COUNTS["tiny"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         # Both should execute successfully with same seed
@@ -269,8 +272,8 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
-            seed="test_seed",
+            num_runs=RUN_COUNTS["tiny"],
+            seed=RANDOM_SEEDS["string_seed"],
         )
         prop.go()
 
@@ -284,7 +287,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(failing_action),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
@@ -330,7 +333,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop1 = statefulProperty(
             Gen.just(0),
             Gen.just(Action(lambda s, m: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
             initial_model_gen=Gen.just({}),
         )
         self.assertIsInstance(prop1, StatefulProperty)
@@ -340,7 +343,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop2 = simpleStatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
         self.assertIsInstance(prop2, StatefulProperty)
         prop2.go()
@@ -354,7 +357,7 @@ class TestStatefulProperty(unittest.TestCase):
         prop = StatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda s: None)),
-            num_runs=1,
+            num_runs=RUN_COUNTS["tiny"],
         )
 
         result = prop.setOnStartup(callback1).setOnCleanup(callback2)
@@ -379,9 +382,9 @@ class TestStatefulProperty(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.just([]),
             action_gen,
-            max_actions=20,
-            num_runs=2,
-            seed=789,
+            max_actions=ACTION_COUNTS["weighted_sequence"],
+            num_runs=RUN_COUNTS["stateful_model_smoke"],
+            seed=RANDOM_SEEDS["stateful_weighted_actions"],
         )
 
         prop.go()
@@ -397,9 +400,9 @@ class TestStatefulProperty(unittest.TestCase):
         prop = simpleStatefulProperty(
             FixedInitialGenerator(),
             Gen.just(SimpleAction(fail_for_any_state)),
-            max_actions=1,
-            num_runs=1,
-            seed=42,
+            max_actions=ACTION_COUNTS["single"],
+            num_runs=RUN_COUNTS["tiny"],
+            seed=RANDOM_SEEDS["compatibility"],
             shrink_max_retries=2,
             shrink_timeout_ms=1000,
             shrink_retry_timeout_ms=1000,
@@ -411,7 +414,10 @@ class TestStatefulProperty(unittest.TestCase):
             prop.go()
 
         self.assertTrue(stats)
-        self.assertTrue(all(item["total_runs"] == 3 for item in stats))
+        expected_total_runs = RUN_COUNTS["tiny"] + 2
+        self.assertTrue(
+            all(item["total_runs"] == expected_total_runs for item in stats)
+        )
         self.assertTrue(any(item["num_reproduced"] > 0 for item in stats))
         self.assertIn("stateful shrinking found simpler", output.getvalue())
         self.assertIsNotNone(prop.get_last_reproduction_stats())
@@ -422,8 +428,8 @@ class TestStatefulProperty(unittest.TestCase):
         prop = simpleStatefulProperty(
             Gen.just(0),
             Gen.just(SimpleAction(lambda state: None)),
-            max_actions=1,
-            num_runs=1,
+            max_actions=ACTION_COUNTS["single"],
+            num_runs=RUN_COUNTS["tiny"],
         )
 
         with self.assertRaises(ValueError):

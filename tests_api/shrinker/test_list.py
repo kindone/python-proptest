@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestListShrinking(unittest.TestCase):
@@ -21,7 +22,7 @@ class TestListShrinking(unittest.TestCase):
                 Gen.list(
                     Gen.int(min_value=0, max_value=10), min_length=2, max_length=5
                 ),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a list of length 2 (minimal failing length)
@@ -43,7 +44,7 @@ class TestListShrinking(unittest.TestCase):
                 Gen.list(
                     Gen.int(min_value=0, max_value=10), min_length=1, max_length=3
                 ),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should find a non-empty list
@@ -64,7 +65,7 @@ class TestListShrinking(unittest.TestCase):
                 Gen.list(
                     Gen.int(min_value=0, max_value=10), min_length=2, max_length=5
                 ),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a list with exactly 2 elements (minimal failing case)
@@ -87,7 +88,11 @@ class TestListShrinking(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as exc_info:
-            run_for_all(property_func, nested_gen, num_runs=50)
+            run_for_all(
+                property_func,
+                nested_gen,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
+            )
 
         # Should have shrunk to a minimal failing structure
         failing_input = exc_info.exception.failing_inputs[0]

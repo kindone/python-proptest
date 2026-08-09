@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, Property, example, for_all, settings
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestExampleDecorator(unittest.TestCase):
@@ -111,7 +112,7 @@ class TestExampleDecorator(unittest.TestCase):
 
         @for_all(Gen.int(), Gen.str())
         @example(42, "hello")
-        @settings(num_runs=50)
+        @settings(num_runs=RUN_COUNTS["decorator_failure_guard"])
         def test_property(x: int, s: str):
             assert isinstance(x, int)
             assert isinstance(s, str)
@@ -122,7 +123,10 @@ class TestExampleDecorator(unittest.TestCase):
         self.assertTrue(hasattr(test_property, "_proptest_examples"))
         self.assertTrue(hasattr(test_property, "_proptest_settings"))
         self.assertEqual(test_property._proptest_examples, [(42, "hello")])
-        self.assertEqual(test_property._proptest_settings, {"num_runs": 50})
+        self.assertEqual(
+            test_property._proptest_settings,
+            {"num_runs": RUN_COUNTS["decorator_failure_guard"]},
+        )
 
     def test_example_decorator_order(self):
         """Test that decorator order doesn't matter for @example."""

@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestSetGenerator(unittest.TestCase):
@@ -10,7 +11,7 @@ class TestSetGenerator(unittest.TestCase):
 
     @for_all(
         Gen.set(Gen.int(min_value=0, max_value=10), min_size=0, max_size=5),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_set_contains_unique_elements(self, value):
         """Generated sets consist of unique integers within range."""
@@ -22,7 +23,7 @@ class TestSetGenerator(unittest.TestCase):
 
     @for_all(
         Gen.set(Gen.int(min_value=0, max_value=10), min_size=2, max_size=4),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_set_respects_size_constraints(self, value):
         """Set generator honours min/max size parameters."""

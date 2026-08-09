@@ -11,13 +11,18 @@ Key fixes verified here:
    fire at every node of the membership shrink tree.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, Property
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SHRINK_LIMITS,
+    seeded_random,
+)
 
 
-def collect_all_shrinks(shrinkable, max_depth=10):
+def collect_all_shrinks(shrinkable, max_depth=SHRINK_LIMITS["affordance_tree_depth"]):
     """BFS over a shrink tree up to max_depth; return set of all seen values."""
     seen = set()
     queue = [(shrinkable, 0)]
@@ -45,13 +50,15 @@ class TestFlatMappedGeneratorShrinkAffordance(unittest.TestCase):
         controls the U range.  Starting from a large T the shrinker should
         eventually reach T=5 (or close), not stop at T's first shrink.
         """
-        rng = random.Random("flat-map-t-axis")
+        rng = seeded_random(RANDOM_SEEDS["shrink_affordance_flat_map"])
         gen = Gen.int(min_value=5, max_value=20).flat_map(
             lambda n: Gen.int(min_value=0, max_value=n)
         )
         shrinkable = gen.generate(rng)
 
-        all_t_u = collect_all_shrinks(shrinkable, max_depth=20)
+        all_t_u = collect_all_shrinks(
+            shrinkable, max_depth=SHRINK_LIMITS["affordance_deep_tree_depth"]
+        )
 
         # We only have the combined (T, U) value merged — but the ROOT value is
         # the U output.  To check T shrinking, run a property that fails for
@@ -70,9 +77,11 @@ class TestFlatMappedGeneratorShrinkAffordance(unittest.TestCase):
         """
         counterexample = None
         try:
-            Property(lambda xs: sum(xs) == 0).set_seed("shrink-minimal").set_num_runs(
-                200
-            ).for_all(Gen.list(Gen.int(min_value=1, max_value=10), min_length=1))
+            Property(lambda xs: sum(xs) == 0).set_seed(
+                RANDOM_SEEDS["shrink_affordance_minimal"]
+            ).set_num_runs(RUN_COUNTS["documentation_contract"]).for_all(
+                Gen.list(Gen.int(min_value=1, max_value=10), min_length=1)
+            )
         except Exception as e:
             counterexample = str(e)
 
@@ -97,11 +106,13 @@ class TestListElementShrinking(unittest.TestCase):
         whose elements approach the minimum value (3).  Without element_wise this
         never happens — only the list length would shrink.
         """
-        rng = random.Random("elem-shrink")
+        rng = seeded_random(RANDOM_SEEDS["shrink_affordance_element"])
         gen = Gen.list(Gen.int(min_value=3, max_value=10), min_length=1, max_length=5)
         shrinkable = gen.generate(rng)
 
-        all_values = collect_all_shrinks(shrinkable, max_depth=8)
+        all_values = collect_all_shrinks(
+            shrinkable, max_depth=SHRINK_LIMITS["affordance_element_tree_depth"]
+        )
         all_elems = {e for t in all_values if isinstance(t, tuple) for e in t}
         all_elems.update({v for v in all_values if isinstance(v, int)})
 
@@ -126,8 +137,8 @@ class TestListElementShrinking(unittest.TestCase):
         counterexample = None
         try:
             Property(lambda xs: all(x <= 3 for x in xs)).set_seed(
-                "elem-shrink-prop"
-            ).set_num_runs(200).for_all(
+                RANDOM_SEEDS["shrink_affordance_element_property"]
+            ).set_num_runs(RUN_COUNTS["documentation_contract"]).for_all(
                 Gen.list(Gen.int(min_value=1, max_value=10), min_length=1)
             )
         except Exception as e:
@@ -150,14 +161,16 @@ class TestChainGeneratorShrinkAffordance(unittest.TestCase):
         chain(int[5..20], lambda n: int[0..n]) should shrink the base n
         recursively, eventually reaching 5.
         """
-        rng = random.Random("chain-base")
+        rng = seeded_random(RANDOM_SEEDS["shrink_affordance_chain"])
         # Access chain via flat_map on tuple — chain returns (base, dep) tuple
         gen = Gen.int(min_value=5, max_value=20).chain(
             lambda n: Gen.int(min_value=0, max_value=n)
         )
         shrinkable = gen.generate(rng)
 
-        all_vals = collect_all_shrinks(shrinkable, max_depth=20)
+        all_vals = collect_all_shrinks(
+            shrinkable, max_depth=SHRINK_LIMITS["affordance_deep_tree_depth"]
+        )
 
         # all_vals are tuples (base, dep); check base values
         base_vals = {t[0] for t in all_vals if isinstance(t, tuple) and len(t) == 2}

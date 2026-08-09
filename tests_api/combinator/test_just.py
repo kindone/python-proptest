@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestJust(unittest.TestCase):
@@ -13,7 +14,9 @@ class TestJust(unittest.TestCase):
 
         const_gen = Gen.just(42)
 
-        run_for_all(lambda x: x == 42, const_gen, num_runs=50)
+        run_for_all(
+            lambda x: x == 42, const_gen, num_runs=RUN_COUNTS["generator_contract"]
+        )
 
     def test_supports_various_types(self):
         """Values keep identity and type across common Python structures."""
@@ -33,7 +36,11 @@ class TestJust(unittest.TestCase):
             def property_under_test(sample):
                 return sample == value and type(sample) is type(value)
 
-            run_for_all(property_under_test, generator, num_runs=20)
+            run_for_all(
+                property_under_test,
+                generator,
+                num_runs=RUN_COUNTS["combinator_singleton"],
+            )
 
 
 if __name__ == "__main__":

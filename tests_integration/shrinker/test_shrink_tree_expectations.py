@@ -5,10 +5,10 @@ These tests verify that shrink trees match expected serialized representations,
 ensuring internal behavior remains consistent for all types.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import SHRINK_TREE_SEEDS, seeded_random
 
 
 def serialize_shrink_tree(shrinkable, max_depth=5):
@@ -216,7 +216,7 @@ class TestListShrinkTreeExpectations(unittest.TestCase):
 
     def test_list_shrink_tree_serialization_consistency(self):
         """Test that list shrink tree serialization is consistent."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.list(Gen.int(5, 10), min_length=2, max_length=4)
         shrinkable = gen.generate(rng)
 
@@ -349,7 +349,7 @@ class TestSetShrinkTreeExpectations(unittest.TestCase):
 
     def test_set_shrink_tree_serialization_consistency(self):
         """Test that set shrink tree serialization is consistent."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.set(Gen.int(5, 10), min_size=1, max_size=3)
         shrinkable = gen.generate(rng)
 
@@ -398,7 +398,7 @@ class TestDictShrinkTreeExpectations(unittest.TestCase):
 
     def test_dict_shrink_tree_serialization_consistency(self):
         """Test that dict shrink tree serialization is consistent."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.dict(Gen.int(5, 10), Gen.int(5, 10), min_size=1, max_size=3)
         shrinkable = gen.generate(rng)
 

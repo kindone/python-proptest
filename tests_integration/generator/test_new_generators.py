@@ -6,6 +6,7 @@ import unittest
 
 from python_proptest.core.decorators import for_all
 from python_proptest.core.generator import Gen
+from tests_api.support.profiles import SAMPLE_COUNTS, seeded_random
 
 
 class TestSetGenerator(unittest.TestCase):
@@ -14,9 +15,9 @@ class TestSetGenerator(unittest.TestCase):
     def test_set_generator_basic(self):
         """Test basic set generation."""
         gen = Gen.set(Gen.int(0, 5), 2, 4)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert isinstance(shrinkable.value, set)
             assert 2 <= len(shrinkable.value) <= 4
@@ -25,7 +26,7 @@ class TestSetGenerator(unittest.TestCase):
     def test_set_generator_empty(self):
         """Test set generator with min_size=0."""
         gen = Gen.set(Gen.int(0, 5), 0, 2)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         assert isinstance(shrinkable.value, set)
@@ -34,7 +35,7 @@ class TestSetGenerator(unittest.TestCase):
     def test_set_generator_shrinking(self):
         """Test set generator shrinking."""
         gen = Gen.set(Gen.int(0, 5), 1, 3)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         shrinks_list = shrinkable.shrinks().to_list()
@@ -48,7 +49,7 @@ class TestSetGenerator(unittest.TestCase):
     def test_set_generator_unique_elements(self):
         """Test that set generator produces unique elements."""
         gen = Gen.set(Gen.int(0, 2), 3, 3)  # Force size 3 with range 0-2
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         # This might fail due to randomness, but should work most of the time
         # with a small range and forced size
@@ -64,9 +65,9 @@ class TestUnicodeStringGenerator(unittest.TestCase):
     def test_unicode_string_generator_basic(self):
         """Test basic Unicode string generation."""
         gen = Gen.unicode_string(0, 10)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert isinstance(shrinkable.value, str)
             assert 0 <= len(shrinkable.value) <= 10
@@ -74,7 +75,7 @@ class TestUnicodeStringGenerator(unittest.TestCase):
     def test_unicode_string_generator_shrinking(self):
         """Test Unicode string generator shrinking."""
         gen = Gen.unicode_string(1, 5)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         shrinks_list = shrinkable.shrinks().to_list()
@@ -116,10 +117,10 @@ class TestUnicodeStringGenerator(unittest.TestCase):
     def test_unicode_string_generator_unicode_chars(self):
         """Test that Unicode string generator can produce Unicode characters."""
         gen = Gen.unicode_string(1, 1)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         # Generate many strings to increase chance of getting Unicode chars
-        for _ in range(100):
+        for _ in range(SAMPLE_COUNTS["generator_broad_range"]):
             shrinkable = gen.generate(rng)
             if any(ord(c) > 127 for c in shrinkable.value):
                 break
@@ -141,7 +142,7 @@ class TestLazyGenerator(unittest.TestCase):
             return 42
 
         gen = Gen.lazy(expensive_computation)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         # Computation shouldn't happen when generator is created
         assert not computation_done
@@ -161,7 +162,7 @@ class TestLazyGenerator(unittest.TestCase):
             return call_count
 
         gen = Gen.lazy(counting_function)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         # First call
         shrinkable1 = gen.generate(rng)
@@ -186,9 +187,9 @@ class TestConstructGenerator(unittest.TestCase):
                 self.age = age
 
         gen = Gen.construct(Person, Gen.str(1, 5), Gen.int(18, 65))
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert isinstance(shrinkable.value, Person)
             assert isinstance(shrinkable.value.name, str)
@@ -205,7 +206,7 @@ class TestConstructGenerator(unittest.TestCase):
                 self.y = y
 
         gen = Gen.construct(Point, Gen.int(0, 10), Gen.int(0, 10))
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         shrinks_list = shrinkable.shrinks().to_list()
@@ -225,7 +226,7 @@ class TestConstructGenerator(unittest.TestCase):
                 self.value = 42
 
         gen = Gen.construct(Empty)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         assert isinstance(shrinkable.value, Empty)
@@ -240,9 +241,9 @@ class TestChainTupleGenerator(unittest.TestCase):
         # Create a generator for pairs where second element depends on first
         pair_gen = Gen.tuple(Gen.int(4, 6))  # Start with 4 to ensure valid ranges
         gen = Gen.chain_tuple(pair_gen, lambda pair: Gen.int(0, max(1, pair[0] - 2)))
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert isinstance(shrinkable.value, tuple)
             assert len(shrinkable.value) == 2
@@ -254,7 +255,7 @@ class TestChainTupleGenerator(unittest.TestCase):
         """Test chain tuple generator shrinking."""
         pair_gen = Gen.tuple(Gen.int(4, 6))  # Start with 4 to ensure valid ranges
         gen = Gen.chain_tuple(pair_gen, lambda pair: Gen.int(0, max(1, pair[0] - 2)))
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         shrinkable = gen.generate(rng)
         shrinks_list = shrinkable.shrinks().to_list()
@@ -278,9 +279,9 @@ class TestChainTupleGenerator(unittest.TestCase):
         triple_gen = Gen.chain_tuple(
             pair_gen, lambda pair: Gen.int(0, max(1, pair[1] - 1))
         )
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = triple_gen.generate(rng)
             assert isinstance(shrinkable.value, tuple)
             assert len(shrinkable.value) == 3
@@ -297,18 +298,18 @@ class TestNewGenMethods(unittest.TestCase):
     def test_gen_interval(self):
         """Test Gen.interval method."""
         gen = Gen.interval(5, 10)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert 5 <= shrinkable.value <= 10
 
     def test_gen_integers(self):
         """Test Gen.integers method (generates count integers starting from start)."""
         gen = Gen.integers(5, 6)  # Generates [5, 11), i.e., 5, 6, 7, 8, 9, 10
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert 5 <= shrinkable.value <= 10
 
@@ -321,7 +322,7 @@ class TestNewGenMethods(unittest.TestCase):
         """Test Gen.natural() validates input and handles edge cases."""
         # Test with max_value = 1
         gen = Gen.natural(1)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
         shrinkable = gen.generate(rng)
         assert shrinkable.value == 1
 
@@ -340,7 +341,7 @@ class TestNewGenMethods(unittest.TestCase):
         """Test Gen.non_negative() validates input and handles edge cases."""
         # Test with max_value = 0 (should only generate 0)
         gen = Gen.non_negative(0)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
         shrinkable = gen.generate(rng)
         assert shrinkable.value == 0
 
@@ -364,9 +365,9 @@ class TestNewGenMethods(unittest.TestCase):
     def test_gen_weighted_gen(self):
         """Test Gen.weighted_gen method."""
         gen = Gen.weighted_gen(Gen.int(1, 5), 0.8)
-        rng = __import__("random").Random(42)
+        rng = seeded_random()
 
         # Should work the same as the original generator
-        for _ in range(10):
+        for _ in range(SAMPLE_COUNTS["generator_smoke_samples"]):
             shrinkable = gen.generate(rng)
             assert 1 <= shrinkable.value <= 5

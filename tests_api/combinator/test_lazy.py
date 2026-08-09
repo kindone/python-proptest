@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestLazyCombinator(unittest.TestCase):
@@ -27,7 +28,9 @@ class TestLazyCombinator(unittest.TestCase):
             observed.append(value)
             return value == len(observed)
 
-        run_for_all(property_under_test, lazy_gen, num_runs=5)
+        run_for_all(
+            property_under_test, lazy_gen, num_runs=RUN_COUNTS["combinator_lazy_smoke"]
+        )
 
         self.assertEqual(calls["count"], len(observed))
 
@@ -37,7 +40,9 @@ class TestLazyCombinator(unittest.TestCase):
         lazy_gen = Gen.lazy(lambda: 123)
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: value != 123, lazy_gen, num_runs=1)
+            run_for_all(
+                lambda value: value != 123, lazy_gen, num_runs=RUN_COUNTS["tiny"]
+            )
 
         error = ctx.exception
         self.assertEqual(error.minimal_inputs, error.failing_inputs)

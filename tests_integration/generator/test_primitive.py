@@ -5,10 +5,10 @@ These tests verify that primitive generators work correctly with edge cases
 and exhaustive shrinking validation.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, Shrinkable
+from tests_api.support.profiles import RUN_COUNTS, SAMPLE_COUNTS, seeded_random
 
 
 def exhaustive_traversal(
@@ -39,10 +39,10 @@ class TestPrimitive(unittest.TestCase):
         """Test that integer generator generates unique values within range and shrinks stay within range."""
         min_val = -8
         max_val = -4
-        num_runs = 100
+        num_runs = SAMPLE_COUNTS["primitive_deep_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"seed-{i}")
+            rng = seeded_random(f"seed-{i}")
             int_gen = Gen.int(min_value=min_val, max_value=max_val)
             shrinkable = int_gen.generate(rng)
 
@@ -70,10 +70,10 @@ class TestPrimitive(unittest.TestCase):
         """Test integer generator with positive range."""
         min_val = 1
         max_val = 10
-        num_runs = 50
+        num_runs = SAMPLE_COUNTS["primitive_contract_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"positive-{i}")
+            rng = seeded_random(f"positive-{i}")
             int_gen = Gen.int(min_value=min_val, max_value=max_val)
             shrinkable = int_gen.generate(rng)
 
@@ -95,10 +95,10 @@ class TestPrimitive(unittest.TestCase):
     def test_integer_generator_single_value_range(self):
         """Test integer generator with single value range."""
         value = 42
-        num_runs = 20
+        num_runs = SAMPLE_COUNTS["primitive_short_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"single-{i}")
+            rng = seeded_random(f"single-{i}")
             int_gen = Gen.int(min_value=value, max_value=value)
             shrinkable = int_gen.generate(rng)
 
@@ -112,10 +112,10 @@ class TestPrimitive(unittest.TestCase):
         """Test integer generator with zero range."""
         min_val = 0
         max_val = 0
-        num_runs = 20
+        num_runs = SAMPLE_COUNTS["primitive_short_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"zero-{i}")
+            rng = seeded_random(f"zero-{i}")
             int_gen = Gen.int(min_value=min_val, max_value=max_val)
             shrinkable = int_gen.generate(rng)
 
@@ -129,10 +129,10 @@ class TestPrimitive(unittest.TestCase):
         """Test integer generator with large range."""
         min_val = -1000
         max_val = 1000
-        num_runs = 30
+        num_runs = SAMPLE_COUNTS["primitive_broad_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"large-{i}")
+            rng = seeded_random(f"large-{i}")
             int_gen = Gen.int(min_value=min_val, max_value=max_val)
             shrinkable = int_gen.generate(rng)
 
@@ -153,10 +153,10 @@ class TestPrimitive(unittest.TestCase):
         """Test string generator generates strings within length range."""
         min_length = 3
         max_length = 8
-        num_runs = 50
+        num_runs = SAMPLE_COUNTS["primitive_contract_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"string-{i}")
+            rng = seeded_random(f"string-{i}")
             str_gen = Gen.str(min_length=min_length, max_length=max_length)
             shrinkable = str_gen.generate(rng)
 
@@ -177,10 +177,10 @@ class TestPrimitive(unittest.TestCase):
         """Test string generator with empty string range."""
         min_length = 0
         max_length = 0
-        num_runs = 20
+        num_runs = SAMPLE_COUNTS["primitive_short_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"empty-{i}")
+            rng = seeded_random(f"empty-{i}")
             str_gen = Gen.str(min_length=min_length, max_length=max_length)
             shrinkable = str_gen.generate(rng)
 
@@ -192,11 +192,11 @@ class TestPrimitive(unittest.TestCase):
 
     def test_boolean_generator_distribution(self):
         """Test boolean generator distribution."""
-        num_runs = 1000
+        num_runs = RUN_COUNTS["random_distribution_sweep"]
         true_count = 0
         false_count = 0
 
-        rng = random.Random("boolean-dist")
+        rng = seeded_random("boolean-dist")
         bool_gen = Gen.bool()
 
         for _ in range(num_runs):
@@ -214,10 +214,10 @@ class TestPrimitive(unittest.TestCase):
         """Test float generator generates values within range."""
         min_val = 0.0
         max_val = 1.0
-        num_runs = 50
+        num_runs = SAMPLE_COUNTS["primitive_contract_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"float-{i}")
+            rng = seeded_random(f"float-{i}")
             float_gen = Gen.float(min_value=min_val, max_value=max_val)
             shrinkable = float_gen.generate(rng)
 
@@ -254,10 +254,10 @@ class TestPrimitive(unittest.TestCase):
         max_length = 6
         elem_min = 1
         elem_max = 10
-        num_runs = 30
+        num_runs = SAMPLE_COUNTS["primitive_broad_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"list-{i}")
+            rng = seeded_random(f"list-{i}")
             list_gen = Gen.list(
                 Gen.int(min_value=elem_min, max_value=elem_max),
                 min_length=min_length,
@@ -284,10 +284,10 @@ class TestPrimitive(unittest.TestCase):
         """Test dict generator generates dicts within size range."""
         min_size = 1
         max_size = 4
-        num_runs = 30
+        num_runs = SAMPLE_COUNTS["primitive_broad_samples"]
 
         for i in range(num_runs):
-            rng = random.Random(f"dict-{i}")
+            rng = seeded_random(f"dict-{i}")
             dict_gen = Gen.dict(
                 Gen.str(min_length=1, max_length=3),
                 Gen.int(min_value=1, max_value=10),

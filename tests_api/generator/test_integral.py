@@ -3,12 +3,16 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestIntegralGenerators(unittest.TestCase):
     """Validate integral generator behaviours and shrinking."""
 
-    @for_all(Gen.int(min_value=-50, max_value=50), num_runs=200)
+    @for_all(
+        Gen.int(min_value=-50, max_value=50),
+        num_runs=RUN_COUNTS["generator_deep_contract"],
+    )
     def test_int_values_within_bounds(self, value):
         """Generated integers should stay within the inclusive range."""
 
@@ -22,13 +26,15 @@ class TestIntegralGenerators(unittest.TestCase):
         generator = Gen.int(min_value=25, max_value=100)
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: value < 25, generator, num_runs=1)
+            run_for_all(
+                lambda value: value < 25, generator, num_runs=RUN_COUNTS["tiny"]
+            )
 
         error = ctx.exception
         self.assertEqual(error.minimal_inputs[0], 25)
         self.assertGreaterEqual(error.failing_inputs[0], 25)
 
-    @for_all(Gen.in_range(10, 20), num_runs=200)
+    @for_all(Gen.in_range(10, 20), num_runs=RUN_COUNTS["generator_deep_contract"])
     def test_in_range_excludes_upper_bound(self, value):
         """``Gen.in_range`` generates values in [min, max)."""
 
@@ -42,7 +48,7 @@ class TestIntegralGenerators(unittest.TestCase):
         with self.assertRaises(ValueError):
             Gen.in_range(5, 5)
 
-    @for_all(Gen.ascii_char(), num_runs=200)
+    @for_all(Gen.ascii_char(), num_runs=RUN_COUNTS["generator_deep_contract"])
     def test_ascii_char_range(self, value):
         """ASCII char generator stays within byte range."""
 
@@ -50,7 +56,7 @@ class TestIntegralGenerators(unittest.TestCase):
         self.assertGreaterEqual(value, 0)
         self.assertLessEqual(value, 127)
 
-    @for_all(Gen.printable_ascii_char(), num_runs=200)
+    @for_all(Gen.printable_ascii_char(), num_runs=RUN_COUNTS["generator_deep_contract"])
     def test_printable_ascii_char_range(self, value):
         """Printable ASCII char generator avoids control characters."""
 
@@ -58,7 +64,7 @@ class TestIntegralGenerators(unittest.TestCase):
         self.assertGreaterEqual(value, 32)
         self.assertLessEqual(value, 126)
 
-    @for_all(Gen.unicode_char(), num_runs=200)
+    @for_all(Gen.unicode_char(), num_runs=RUN_COUNTS["generator_deep_contract"])
     def test_unicode_char_skips_surrogate_range(self, value: int):
         """Unicode char generator never yields surrogate code points."""
 

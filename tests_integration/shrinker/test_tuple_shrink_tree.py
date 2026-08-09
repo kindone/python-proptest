@@ -5,10 +5,10 @@ These tests verify that the shrink tree structure matches expected serialized
 representations, ensuring internal behavior remains consistent.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import SAMPLE_COUNTS, SHRINK_TREE_SEEDS, seeded_random
 
 
 def serialize_shrink_tree(shrinkable, max_depth=5):
@@ -77,7 +77,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_length_2_shrink_tree(self):
         """Test shrink tree structure for tuple of length 2."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -110,7 +110,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_length_3_shrink_tree_deterministic(self):
         """Test shrink tree structure for tuple of length 3 with fixed seed."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -135,7 +135,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_uniqueness(self):
         """Test that all values in shrink tree are unique."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -161,8 +161,8 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
     def test_tuple_shrink_tree_all_positions_shrink(self):
         """Test that all positions in the tuple can be shrunk."""
         # Find a seed that generates a tuple where all elements can shrink
-        for seed in range(100):
-            rng = random.Random(seed)
+        for seed in range(SAMPLE_COUNTS["tuple_position_seed_search"]):
+            rng = seeded_random(seed)
             gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
             shrinkable = gen.generate(rng)
             root = shrinkable.value
@@ -200,7 +200,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_recursive_structure(self):
         """Test that shrink tree has recursive structure (shrinks of shrinks)."""
-        rng = random.Random(3)
+        rng = seeded_random(SHRINK_TREE_SEEDS["tuple_recursive"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -222,7 +222,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_serialization_consistency(self):
         """Test that serialization is consistent across multiple calls."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -242,7 +242,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_expected_structure(self):
         """Test against a known expected structure for a specific seed."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -263,7 +263,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_length_4_shrink_tree(self):
         """Test shrink tree structure for tuple of length 4."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -288,7 +288,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_with_constraints(self):
         """Test shrink tree structure with constrained generators."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(7, 9), Gen.int(7, 9), Gen.int(7, 9))
         shrinkable = gen.generate(rng)
 
@@ -319,7 +319,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
         This is a regression test to ensure the internal structure doesn't change.
         The expected tree is generated with seed=42, Gen.tuple(Gen.int(5,10), ...).
         """
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -368,7 +368,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
         shrink tree structure has changed. Update the expected JSON if the change
         is intentional.
         """
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 
@@ -424,7 +424,7 @@ class TestTupleShrinkTreeStructure(unittest.TestCase):
 
     def test_tuple_shrink_tree_string_representation(self):
         """Test that string representation is consistent and deterministic."""
-        rng = random.Random(42)
+        rng = seeded_random(SHRINK_TREE_SEEDS["compatibility"])
         gen = Gen.tuple(Gen.int(5, 10), Gen.int(5, 10), Gen.int(5, 10))
         shrinkable = gen.generate(rng)
 

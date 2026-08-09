@@ -4,7 +4,6 @@ Comprehensive test runner for all ported functionality.
 This test file runs all the ported tests to ensure everything works correctly.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen, Property, PropertyTestError, run_for_all
@@ -14,6 +13,7 @@ from python_proptest.core.shrinker import (
     StringShrinker,
     shrink_to_minimal,
 )
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS, seeded_random
 
 
 class TestAllPortedFunctionality(unittest.TestCase):
@@ -21,7 +21,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
     def test_basic_generators_work(self):
         """Test that all basic generators work correctly."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test integer generator
         int_gen = Gen.int(min_value=0, max_value=100)
@@ -43,10 +43,10 @@ class TestAllPortedFunctionality(unittest.TestCase):
         bool_gen = Gen.bool()
         result = bool_gen.generate(rng)
         assert isinstance(result.value, bool)
-        # Boolean generator may have no shrinks if value is False
         if result.value is True:
-            shrinks_list = result.shrinks().to_list()
-        assert len(shrinks_list) > 0
+            assert len(result.shrinks().to_list()) > 0
+        else:
+            assert result.shrinks().is_empty()
 
         # Test float generator
         float_gen = Gen.float(min_value=0.0, max_value=1.0)
@@ -58,7 +58,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
     def test_collection_generators_work(self):
         """Test that collection generators work correctly."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test list generator
         list_gen = Gen.list(
@@ -85,7 +85,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
     def test_combinators_work(self):
         """Test that all combinators work correctly."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test just combinator
         just_gen = Gen.just(42)
@@ -128,7 +128,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
             test_passing_property,
             Gen.int(min_value=0, max_value=100),
             Gen.int(min_value=0, max_value=100),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -138,7 +138,9 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                test_failing_property, Gen.int(min_value=0, max_value=100), num_runs=100
+                test_failing_property,
+                Gen.int(min_value=0, max_value=100),
+                num_runs=RUN_COUNTS["failure_search"],
             )
 
         assert exc_info.exception.failing_inputs is not None
@@ -153,11 +155,17 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
         # Run with same seed twice
         result1 = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         result2 = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=10, seed=42
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
         )
 
         assert result1 is True
@@ -212,7 +220,9 @@ class TestAllPortedFunctionality(unittest.TestCase):
             max_length=3,
         )
 
-        result = run_for_all(test_property, complex_gen, num_runs=100)
+        result = run_for_all(
+            test_property, complex_gen, num_runs=RUN_COUNTS["failure_search"]
+        )
         assert result is True
 
     def test_performance_with_large_runs(self):
@@ -223,13 +233,15 @@ class TestAllPortedFunctionality(unittest.TestCase):
 
         # This should complete quickly
         result = run_for_all(
-            test_property, Gen.int(min_value=0, max_value=100), num_runs=1000
+            test_property,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=RUN_COUNTS["random_distribution_sweep"],
         )
         assert result is True
 
     def test_edge_cases_work(self):
         """Test that edge cases work correctly."""
-        rng = random.Random(42)
+        rng = seeded_random()
 
         # Test with empty list
         empty_list_gen = Gen.list(Gen.int(), min_length=0, max_length=0)
@@ -259,10 +271,10 @@ class TestAllPortedFunctionality(unittest.TestCase):
             return True
 
         with self.assertRaises(ValueError):
-            run_for_all(test_property, num_runs=10)
+            run_for_all(test_property, num_runs=RUN_COUNTS["smoke"])
 
         # Test with impossible filter condition
-        rng = random.Random(42)
+        rng = seeded_random()
         impossible_gen = Gen.int(min_value=1, max_value=10).filter(lambda x: x > 100)
 
         with self.assertRaises(ValueError):
@@ -278,7 +290,11 @@ class TestAllPortedFunctionality(unittest.TestCase):
         def test_property(x):
             return isinstance(x, int)
 
-        prop = Property(test_property, num_runs=10, seed=42)
+        prop = Property(
+            test_property,
+            num_runs=RUN_COUNTS["smoke"],
+            seed=RANDOM_SEEDS["compatibility"],
+        )
         result = prop.for_all(Gen.int(min_value=0, max_value=100))
         assert result is True
 
@@ -299,7 +315,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
             Gen.str(min_length=1, max_length=5),
             Gen.bool(),
             Gen.float(min_value=0.0, max_value=1.0),
-            num_runs=100,
+            num_runs=RUN_COUNTS["failure_search"],
         )
         assert result is True
 
@@ -316,7 +332,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
             result = run_for_all(
                 test_property,
                 Gen.int(min_value=0, max_value=100),
-                num_runs=10,
+                num_runs=RUN_COUNTS["smoke"],
                 seed=seed,
             )
             assert result is True
@@ -334,7 +350,7 @@ class TestAllPortedFunctionality(unittest.TestCase):
             result = run_for_all(
                 test_property,
                 Gen.int(min_value=0, max_value=100),
-                num_runs=10,
+                num_runs=RUN_COUNTS["smoke"],
                 seed=seed,
             )
             assert result is True

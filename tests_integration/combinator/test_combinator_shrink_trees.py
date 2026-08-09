@@ -8,7 +8,6 @@ Inspired by dartproptest's combinator_constraint_tree_test.dart.
 """
 
 import json
-import random
 import unittest
 
 from python_proptest import Gen

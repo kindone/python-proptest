@@ -3,10 +3,10 @@ Tests for transform combinators (filter, map, flat_map) to ensure
 conditions are maintained throughout the shrink tree.
 """
 
-import random
 import unittest
 
 from python_proptest import Gen
+from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
 
 
 class TestTransformCombinators(unittest.TestCase):
@@ -14,11 +14,11 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_filter_maintains_predicate(self):
         """Test that filter maintains predicate throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(1, 100).filter(lambda x: x % 2 == 0)
 
         # Generate multiple times to test different values
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -48,10 +48,10 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_map_maintains_transformation(self):
         """Test that map correctly transforms values throughout shrink tree."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(1, 50).map(lambda x: x * 2)
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -80,10 +80,10 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_filter_then_map_maintains_conditions(self):
         """Test that filter then map maintains both conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(1, 100).filter(lambda x: x % 2 == 0).map(lambda x: x * 2)
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -114,11 +114,11 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_map_then_filter_maintains_conditions(self):
         """Test that map then filter maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Map to squares, then filter to keep only values > 100
         gen = Gen.int(1, 20).map(lambda x: x * x).filter(lambda x: x > 100)
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -145,7 +145,7 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_multiple_filters_maintain_conditions(self):
         """Test that multiple filters maintain all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 100)
             .filter(lambda x: x % 2 == 0)  # Even
@@ -153,7 +153,7 @@ class TestTransformCombinators(unittest.TestCase):
             .filter(lambda x: x > 10)  # Greater than 10
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -182,10 +182,10 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_multiple_maps_maintain_transformations(self):
         """Test that multiple maps maintain transformations."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.int(1, 10).map(lambda x: x * 2).map(lambda x: x + 1)
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -213,13 +213,13 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_flatmap_maintains_conditions(self):
         """Test that flatmap maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Generate a number, then generate a list of that length
         gen = Gen.int(1, 5).flat_map(
             lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n)
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -251,7 +251,7 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_complex_chain_maintains_conditions(self):
         """Test that complex filter/map chains maintain all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 100)
             .filter(lambda x: x % 2 == 0)  # Even
@@ -260,7 +260,7 @@ class TestTransformCombinators(unittest.TestCase):
             .map(lambda x: x // 3)  # Divide by 3
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -298,8 +298,8 @@ class TestTransformCombinators(unittest.TestCase):
 
     def test_regeneration_maintains_conditions(self):
         """Test that regenerating with same RNG state maintains conditions."""
-        rng1 = random.Random(42)
-        rng2 = random.Random(42)
+        rng1 = seeded_random(RANDOM_SEEDS["compatibility"])
+        rng2 = seeded_random(RANDOM_SEEDS["compatibility"])
 
         gen = Gen.int(1, 100).filter(lambda x: x % 2 == 0).map(lambda x: x * 2)
 
@@ -337,7 +337,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_filter_map_filter_chain(self):
         """Test filter -> map -> filter chain maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 100)
             .filter(lambda x: x % 2 == 0)  # Even numbers
@@ -345,7 +345,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .filter(lambda x: x % 4 == 0)  # Must be divisible by 4
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -375,7 +375,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_map_filter_map_chain(self):
         """Test map -> filter -> map chain maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 50)
             .map(lambda x: x * 2)  # Double it
@@ -383,7 +383,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda x: x + 10)  # Add 10
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -419,7 +419,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_triple_filter_chain(self):
         """Test three filters in sequence maintain all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 200)
             .filter(lambda x: x % 2 == 0)  # Even
@@ -427,7 +427,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .filter(lambda x: x % 7 == 0)  # Divisible by 7
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -457,7 +457,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_triple_map_chain(self):
         """Test three maps in sequence maintain transformations."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 20)
             .map(lambda x: x * 2)  # Double
@@ -465,7 +465,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda x: x * 3)  # Triple
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -500,7 +500,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_filter_map_filter_map_chain(self):
         """Test alternating filter and map chain maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 100)
             .filter(lambda x: x % 2 == 0)  # Even
@@ -509,7 +509,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda x: x // 3)  # Divide by 3
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -544,7 +544,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_flatmap_with_filter(self):
         """Test flatmap combined with filter maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Generate a number, then generate a list of that length, filter to keep only lists with sum > 20
         gen = (
             Gen.int(2, 5)
@@ -552,7 +552,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .filter(lambda lst: sum(lst) > 20)
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -584,7 +584,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_flatmap_with_map(self):
         """Test flatmap combined with map maintains transformations."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         # Generate a number, then generate a list, then map to sum
         gen = (
             Gen.int(1, 5)
@@ -592,7 +592,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda lst: sum(lst))
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -621,7 +621,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_flatmap_filter_map_chain(self):
         """Test flatmap -> filter -> map chain maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(2, 4)
             .flat_map(lambda n: Gen.list(Gen.int(1, 10), min_length=n, max_length=n))
@@ -629,7 +629,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda lst: len(lst) * 10)  # Map to length * 10
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -660,7 +660,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_one_of_with_filter(self):
         """Test one_of combined with filter maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.one_of(
             Gen.int(1, 50),
             Gen.int(51, 100),
@@ -668,7 +668,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             lambda x: x % 2 == 0
         )  # Even numbers only
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -697,7 +697,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_one_of_with_map(self):
         """Test one_of combined with map maintains transformations."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.one_of(
             Gen.int(1, 10),
             Gen.int(11, 20),
@@ -705,7 +705,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             lambda x: x * 2
         )  # Double all values
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -734,7 +734,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_one_of_filter_map_chain(self):
         """Test one_of -> filter -> map chain maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.one_of(
                 Gen.int(1, 30),
@@ -744,7 +744,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda x: x * 2)  # Double
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -774,12 +774,12 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_element_of_with_filter(self):
         """Test element_of combined with filter maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.element_of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).filter(
             lambda x: x % 2 == 0
         )  # Even numbers only
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -809,10 +809,10 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_element_of_with_map(self):
         """Test element_of combined with map maintains transformations."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = Gen.element_of(1, 2, 3, 4, 5).map(lambda x: x * 10)  # Multiply by 10
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -845,7 +845,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_very_deep_chain(self):
         """Test a very deep chain of filters and maps maintains all conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.int(1, 200)
             .filter(lambda x: x % 2 == 0)  # Even
@@ -856,7 +856,7 @@ class TestComplexCombinatorChains(unittest.TestCase):
             .map(lambda x: x + 5)  # + 5
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -883,14 +883,14 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_list_generator_with_filter_map(self):
         """Test list generator with filter and map maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.list(Gen.int(1, 20), min_length=3, max_length=10)
             .filter(lambda lst: len(lst) >= 5)  # At least 5 elements
             .map(lambda lst: [x * 2 for x in lst])  # Double all elements
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 
@@ -929,14 +929,14 @@ class TestComplexCombinatorChains(unittest.TestCase):
 
     def test_string_generator_with_filter_map(self):
         """Test string generator with filter and map maintains conditions."""
-        rng = random.Random(42)
+        rng = seeded_random(RANDOM_SEEDS["compatibility"])
         gen = (
             Gen.str(min_length=5, max_length=10)
             .filter(lambda s: len(s) >= 8)  # At least 8 characters
             .map(lambda s: s.upper())  # Convert to uppercase
         )
 
-        for _ in range(20):
+        for _ in range(SAMPLE_COUNTS["transform_chain_samples"]):
             shrinkable = gen.generate(rng)
             root = shrinkable.value
 

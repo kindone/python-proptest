@@ -10,6 +10,7 @@ import unittest
 from typing import List
 
 from python_proptest import Gen, Property, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestIndexDocumentationExamples(unittest.TestCase):
@@ -488,7 +489,7 @@ class TestPropertiesDocumentationExamples(unittest.TestCase):
             return a + b > 0  # Return boolean
 
         # Running the property
-        prop = Property(sum_property, num_runs=200)
+        prop = Property(sum_property, num_runs=RUN_COUNTS["documentation_contract"])
         prop.for_all(
             Gen.int(min_value=1, max_value=100), Gen.int(min_value=1, max_value=100)
         )
@@ -542,7 +543,7 @@ class TestPropertiesDocumentationExamples(unittest.TestCase):
         from python_proptest import settings
 
         @for_all(Gen.int(), Gen.int())
-        @settings(num_runs=50)
+        @settings(num_runs=RUN_COUNTS["documentation_settings"])
         def test_property_with_custom_runs(x: int, y: int):
             """Test with custom number of runs."""
             assert x + y == y + x

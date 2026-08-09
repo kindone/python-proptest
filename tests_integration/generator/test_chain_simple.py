@@ -1,111 +1,69 @@
-#!/usr/bin/env python3
 """
-Simple test to verify chain combinator works correctly.
+Focused checks for the chain combinator.
 """
-
-import os
-import sys
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-
-import random
 
 from python_proptest.core.generator import Gen
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    SAMPLE_COUNTS,
+    seeded_random,
+)
 
 
 def test_simple_chain():
     """Test basic chain functionality."""
-    print("Testing simple chain combinator...")
 
-    # Create a simple chain: generate month, then valid day for that month
     def days_in_month(month):
         days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         return days[month - 1]
 
-    # Chain month generator with day generator
     date_gen = Gen.chain(
-        Gen.int(1, 12),  # month
-        lambda month: Gen.int(1, days_in_month(month)),  # valid day for month
+        Gen.int(1, 12),
+        lambda month: Gen.int(1, days_in_month(month)),
     )
 
-    # Test generation
-    rng = random.Random(42)  # Fixed seed for reproducible test
+    rng = seeded_random(RANDOM_SEEDS["compatibility"])
 
-    for i in range(10):
+    for _ in range(SAMPLE_COUNTS["chain_short_dependency"]):
         shrinkable = date_gen.generate(rng)
         month, day = shrinkable.value
 
-        print(f"Generated: month={month}, day={day}")
-
-        # Verify the relationship is maintained
         assert 1 <= month <= 12, f"Invalid month: {month}"
         assert 1 <= day <= days_in_month(month), f"Invalid day {day} for month {month}"
-
-    print("✓ Simple chain test passed!")
 
 
 def test_fluent_chain():
     """Test fluent API chain functionality."""
-    print("Testing fluent chain API...")
-
-    # Test fluent chaining
     base_gen = Gen.int(1, 10)
     chained_gen = base_gen.chain(lambda x: Gen.int(x, x + 10))
 
-    rng = random.Random(123)
+    rng = seeded_random(RANDOM_SEEDS["chain_fluent"])
 
-    for i in range(5):
+    for _ in range(SAMPLE_COUNTS["reproducibility_replays"]):
         shrinkable = chained_gen.generate(rng)
         base_val, dependent_val = shrinkable.value
 
-        print(f"Generated: base={base_val}, dependent={dependent_val}")
-
-        # Verify dependency
         assert (
             base_val <= dependent_val <= base_val + 10
         ), f"Dependency violated: {base_val} -> {dependent_val}"
 
-    print("✓ Fluent chain test passed!")
-
 
 def test_multiple_chains():
     """Test chaining multiple times."""
-    print("Testing multiple chains...")
-
-    # Chain multiple times to create a 3-tuple
     datetime_gen = Gen.chain(
         Gen.chain(
-            Gen.int(1, 12),  # month
-            lambda month: Gen.int(1, 28),  # day (simplified to 28 max)
+            Gen.int(1, 12),
+            lambda month: Gen.int(1, 28),
         ),
-        lambda date_tuple: Gen.int(0, 23),  # hour
+        lambda date_tuple: Gen.int(0, 23),
     )
 
-    rng = random.Random(456)
+    rng = seeded_random(RANDOM_SEEDS["chain_nested"])
 
-    for i in range(3):
+    for _ in range(SAMPLE_COUNTS["chain_minimal_dependency"]):
         shrinkable = datetime_gen.generate(rng)
         month, day, hour = shrinkable.value
 
-        print(f"Generated: month={month}, day={day}, hour={hour}")
-
-        # Verify all components
         assert 1 <= month <= 12, f"Invalid month: {month}"
         assert 1 <= day <= 28, f"Invalid day: {day}"
         assert 0 <= hour <= 23, f"Invalid hour: {hour}"
-
-    print("✓ Multiple chains test passed!")
-
-
-if __name__ == "__main__":
-    try:
-        test_simple_chain()
-        test_fluent_chain()
-        test_multiple_chains()
-        print("\n🎉 All chain tests passed!")
-    except Exception as e:
-        print(f"\n❌ Test failed: {e}")
-        import traceback
-
-        traceback.print_exc()
-        sys.exit(1)

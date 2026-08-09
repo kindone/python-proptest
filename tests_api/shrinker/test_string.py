@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestStringShrinking(unittest.TestCase):
@@ -17,7 +18,9 @@ class TestStringShrinking(unittest.TestCase):
 
         with self.assertRaises(PropertyTestError) as exc_info:
             run_for_all(
-                property_func, Gen.str(min_length=3, max_length=10), num_runs=50
+                property_func,
+                Gen.str(min_length=3, max_length=10),
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Should shrink to a string of length 3 (minimal failing length)
@@ -39,7 +42,7 @@ class TestStringShrinking(unittest.TestCase):
             run_for_all(
                 property_func,
                 Gen.str(min_length=2, max_length=5, charset="abc"),
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Shrunk string should still only contain charset characters
@@ -59,7 +62,7 @@ class TestStringShrinking(unittest.TestCase):
             run_for_all(
                 property_func,
                 Gen.str(min_length=2, max_length=5, charset=Gen.int(65, 90)),  # A-Z
-                num_runs=50,
+                num_runs=RUN_COUNTS["dependent_failure_replay"],
             )
 
         # Shrunk string should still only contain A-Z characters

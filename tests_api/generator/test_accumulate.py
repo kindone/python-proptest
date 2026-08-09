@@ -3,6 +3,7 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestAccumulateGenerator(unittest.TestCase):
@@ -15,7 +16,7 @@ class TestAccumulateGenerator(unittest.TestCase):
             min_size=3,
             max_size=5,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_accumulate_returns_final_value(self, value):
         """Accumulation yields a single value within expected bounds."""
@@ -34,7 +35,7 @@ class TestAccumulateGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: False, generator, num_runs=1)
+            run_for_all(lambda value: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         minimal_value = ctx.exception.minimal_inputs[0]
         self.assertGreaterEqual(minimal_value, 10)
@@ -49,7 +50,7 @@ class TestAccumulateGenerator(unittest.TestCase):
             min_size=3,
             max_size=5,
         ),
-        num_runs=200,
+        num_runs=RUN_COUNTS["generator_deep_contract"],
     )
     def test_string_growth_returns_final_string(self, value):
         """String accumulation returns a sufficiently long final string."""
@@ -68,7 +69,7 @@ class TestAccumulateGenerator(unittest.TestCase):
         )
 
         with self.assertRaises(PropertyTestError) as ctx:
-            run_for_all(lambda value: value < 0, generator, num_runs=1)
+            run_for_all(lambda value: value < 0, generator, num_runs=RUN_COUNTS["tiny"])
 
         minimal_value = ctx.exception.minimal_inputs[0]
         self.assertGreaterEqual(minimal_value, 0)
