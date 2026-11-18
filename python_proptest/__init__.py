@@ -4,6 +4,11 @@ python-proptest - Python Property-Based Testing Library
 A clean, Pythonic property-based testing library with seamless pytest integration.
 """
 
+from .core.concurrency import (
+    ConcurrencyNotSupportedError,
+    ConcurrencyTimeoutError,
+    is_free_threaded,
+)
 from .core.context import classify, stat, tag
 from .core.decorators import (
     assume,
@@ -66,6 +71,9 @@ __all__ = [
     "actionGenOf",
     "statefulProperty",
     "simpleStatefulProperty",
+    "ConcurrencyNotSupportedError",
+    "ConcurrencyTimeoutError",
+    "is_free_threaded",
     "example",
     "matrix",
     "settings",

@@ -5,11 +5,17 @@ This module provides classes and functions for testing stateful systems
 using property-based testing.
 """
 
+import inspect
 import random
 import time
 from copy import deepcopy
 from typing import Any, Callable, Generic, List, Optional, Tuple, TypeVar, Union, cast
 
+from .concurrency import (
+    ConcurrentTestDump,
+    require_free_threaded,
+    run_rear_threads,
+)
 from .generator import Gen, Generator
 from .property import PropertyTestError, ReproductionStats, WriteStream
 from .shrinker import Shrinkable
@@ -17,6 +23,10 @@ from .shrinker.list import shrinkable_array
 
 S = TypeVar("S")  # State type
 A = TypeVar("A")  # Action type
+
+# Number of times each shrink candidate is run in concurrent mode (a candidate
+# counts as failing if any run fails), since thread interleavings vary per run.
+CONCURRENT_SHRINK_ASSESSMENT_RUNS = 10
 
 
 class SimpleAction(Generic[S]):
@@ -92,6 +102,11 @@ class StatefulProperty(Generic[S, A]):
                 Generator[Union[SimpleAction[S], Action[S, A]]],
             ]
         ] = None,
+        max_concurrency: int = 0,
+        post_check: Optional[Callable[..., None]] = None,
+        concurrency_timeout_ms: Optional[int] = None,
+        on_action_start: Optional[Callable[[Any, Any], None]] = None,
+        on_action_end: Optional[Callable[[Any, Any], None]] = None,
     ):
         if action_gen is None and action_gen_factory is None:
             raise ValueError("Supply either action_gen or action_gen_factory")
@@ -119,6 +134,31 @@ class StatefulProperty(Generic[S, A]):
         self._rng = self._create_rng()
         self._startup_callbacks: List[Callable[[], None]] = []
         self._cleanup_callbacks: List[Callable[[], None]] = []
+        self.max_concurrency = self._validate_non_negative_int(
+            max_concurrency, "max_concurrency"
+        )
+        if self.max_concurrency > 1:
+            require_free_threaded()
+        self.post_check = self._validate_post_check(post_check)
+        self.concurrency_timeout_ms = self._validate_timeout_ms(concurrency_timeout_ms)
+        self.on_action_start = self._validate_hook(on_action_start, "on_action_start")
+        self.on_action_end = self._validate_hook(on_action_end, "on_action_end")
+
+    @staticmethod
+    def _validate_hook(
+        hook: Optional[Callable[[Any, Any], None]], name: str
+    ) -> Optional[Callable[[Any, Any], None]]:
+        if hook is not None and not callable(hook):
+            raise TypeError(f"{name} must be callable or None")
+        return hook
+
+    @staticmethod
+    def _validate_post_check(
+        post_check: Optional[Callable[..., None]],
+    ) -> Optional[Callable[..., None]]:
+        if post_check is not None and not callable(post_check):
+            raise TypeError("post_check must be callable or None")
+        return post_check
 
     @staticmethod
     def _validate_non_negative_int(value: int, name: str) -> int:
@@ -184,6 +224,59 @@ class StatefulProperty(Generic[S, A]):
         self._cleanup_callbacks.append(callback)
         return self
 
+    def set_max_concurrency(self, max_concurrency: int) -> "StatefulProperty[S, A]":
+        """Set the number of rear worker threads (0 or 1 means sequential).
+
+        Values greater than 1 require free-threaded Python with the GIL
+        disabled; otherwise ``ConcurrencyNotSupportedError`` is raised.
+        """
+        value = self._validate_non_negative_int(max_concurrency, "max_concurrency")
+        if value > 1:
+            require_free_threaded()
+        self.max_concurrency = value
+        return self
+
+    def set_post_check(
+        self, post_check: Optional[Callable[..., None]]
+    ) -> "StatefulProperty[S, A]":
+        """Set a check run after all actions (and rear threads) have finished.
+
+        The callable receives ``(state)`` or ``(state, model)``, depending on
+        how many positional parameters it declares.  Raise to fail the run.
+        """
+        self.post_check = self._validate_post_check(post_check)
+        return self
+
+    def set_concurrency_timeout_ms(
+        self, concurrency_timeout_ms: Optional[int]
+    ) -> "StatefulProperty[S, A]":
+        """Fail a concurrent run if its worker threads outlive this many ms.
+
+        ``None`` (the default) waits forever.  On timeout a
+        ``ConcurrencyTimeoutError`` listing the stuck workers' stacks is raised
+        and counts as a failure (so a deadlock is reported and shrunk).
+        """
+        self.concurrency_timeout_ms = self._validate_timeout_ms(concurrency_timeout_ms)
+        return self
+
+    def set_on_action_start(
+        self, hook: Optional[Callable[[Any, Any], None]]
+    ) -> "StatefulProperty[S, A]":
+        """Call ``hook(state, model)`` before every action in concurrent mode.
+
+        Hooks run on the thread executing the action, so they must be
+        thread-safe when ``max_concurrency > 1``.
+        """
+        self.on_action_start = self._validate_hook(hook, "on_action_start")
+        return self
+
+    def set_on_action_end(
+        self, hook: Optional[Callable[[Any, Any], None]]
+    ) -> "StatefulProperty[S, A]":
+        """Call ``hook(state, model)`` after every action in concurrent mode."""
+        self.on_action_end = self._validate_hook(hook, "on_action_end")
+        return self
+
     def set_shrink_max_retries(
         self, shrink_max_retries: int
     ) -> "StatefulProperty[S, A]":
@@ -236,6 +329,14 @@ class StatefulProperty(Generic[S, A]):
 
     def go(self) -> None:
         """Run the stateful property test."""
+        if (
+            self.max_concurrency > 1
+            or self.post_check is not None
+            or self.on_action_start is not None
+            or self.on_action_end is not None
+        ):
+            self._go_concurrent()
+            return
         for run in range(self.num_runs):
             initial_state_shrinkable: Optional[Shrinkable[S]] = None
             model_shrinkable: Optional[Shrinkable[A]] = None
@@ -376,11 +477,13 @@ class StatefulProperty(Generic[S, A]):
         args_as_string: str,
         run_candidate: Callable[[], bool],
         shrink_started_at: float,
+        max_attempts: Optional[int] = None,
     ) -> bool:
         candidate_started_at = time.monotonic()
         attempts = 0
         num_reproduced = 0
-        max_attempts = self.shrink_max_retries + 1
+        if max_attempts is None:
+            max_attempts = self.shrink_max_retries + 1
 
         while attempts < max_attempts:
             if self._has_exceeded_timeout(shrink_started_at, self.shrink_timeout_ms):
@@ -665,6 +768,424 @@ class StatefulProperty(Generic[S, A]):
 
         return [current_state, current_actions]
 
+    # ── concurrent / post-check mode ───────────────────────────────────────
+    #
+    # Used when max_concurrency > 1 (front list on the calling thread, then
+    # one rear list per worker thread against the shared state/model) or when
+    # a post_check is set.  Actions are generated on the calling thread only;
+    # workers just execute finished lists.  Lists are stored as
+    # Shrinkable[(rng_bookmark, action)] exactly like the state-dependent
+    # sequential path (bookmark is None when action_gen is used).
+
+    def _run_action_hooked(self, action: Any, state: Any, model: Any) -> None:
+        """Run one action surrounded by the on_action_start/end hooks."""
+        if self.on_action_start is not None:
+            self.on_action_start(state, model)
+        self._run_action(action, state, model)
+        if self.on_action_end is not None:
+            self.on_action_end(state, model)
+
+    def _call_post_check(self, state: Any, model: Any) -> None:
+        post_check = self.post_check
+        if post_check is None:
+            return
+        try:
+            params = list(inspect.signature(post_check).parameters.values())
+            takes_model = len(
+                [
+                    p
+                    for p in params
+                    if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+                ]
+            ) >= 2 or any(p.kind == p.VAR_POSITIONAL for p in params)
+        except (TypeError, ValueError):
+            takes_model = True
+        if takes_model:
+            post_check(state, model)
+        else:
+            post_check(state)
+
+    def _gen_pair(self, state: Any, model: Any) -> Shrinkable[Any]:
+        """Generate one action as a Shrinkable[(bookmark, action)]."""
+        if self.action_gen_factory is not None:
+            bookmark = self._rng.getstate()
+            action_shr = self.action_gen_factory(state, model).generate(self._rng)
+        else:
+            bookmark = None
+            action_shr = self.action_gen.generate(self._rng)  # type: ignore[union-attr]
+        return action_shr.map(lambda a, b=bookmark: (b, a))  # type: ignore[misc]
+
+    def _generate_initial(self, rng: random.Random) -> Tuple[Any, Any]:
+        """Generate a fresh (state, model) from ``rng``.
+
+        Like cppproptest2's seed-replay ``initialFactory``, this is called
+        again for every shrink candidate instead of copying a used state, so
+        state holding locks (or other non-copyable resources) works as long as
+        the generator builds a *new* object per call (e.g. ``Gen.lazy``).  As a
+        convenience for generators that hand back one shared instance
+        (``Gen.just``), a deep copy is taken when possible; if the value cannot
+        be deep-copied it is used as is.
+        """
+        state = self.initial_state_gen.generate(rng).value
+        model = (
+            self.initial_model_gen.generate(rng).value
+            if self.initial_model_gen is not None
+            else None
+        )
+
+        def fresh(value: Any) -> Any:
+            try:
+                return deepcopy(value)
+            except Exception:
+                return value
+
+        return fresh(state), fresh(model)
+
+    def _initial_factory(self, saved_rng_state: Any) -> Callable[[], Tuple[Any, Any]]:
+        """Return a factory replaying initial generation from a saved RNG state."""
+
+        def make() -> Tuple[Any, Any]:
+            rng = random.Random()
+            rng.setstate(saved_rng_state)
+            return self._generate_initial(rng)
+
+        return make
+
+    def _post_front_factory(
+        self,
+        make: Callable[[], Tuple[Any, Any]],
+        front_actions: List[Any],
+    ) -> Callable[[], Tuple[Any, Any]]:
+        """Return a factory for the state reached after running the front list."""
+
+        def make_post_front() -> Tuple[Any, Any]:
+            state, model = make()
+            for action in front_actions:
+                self._run_action(action, state, model)
+            return state, model
+
+        return make_post_front
+
+    def _candidate_fails_concurrent(
+        self,
+        make: Callable[[], Tuple[Any, Any]],
+        front: List[Any],
+        rears: List[List[Any]],
+    ) -> bool:
+        try:
+            s, m = make()
+        except Exception:
+            return False  # cannot build the scenario: not a reproduction
+        try:
+            for action in front:
+                self._run_action_hooked(action, s, m)
+            run_rear_threads(
+                s,
+                m,
+                rears,
+                self._run_action_hooked,
+                ConcurrentTestDump(),
+                self.concurrency_timeout_ms,
+            )
+            self._call_post_check(s, m)
+        except Exception:
+            return True
+        return False
+
+    def _go_concurrent(self) -> None:
+        num_rears = self.max_concurrency if self.max_concurrency > 1 else 0
+        if num_rears:
+            # The GIL may have been re-enabled since configuration.
+            require_free_threaded()
+
+        for run in range(self.num_runs):
+            make: Optional[Callable[[], Tuple[Any, Any]]] = None
+            front_shrs: List[Shrinkable[Any]] = []
+            rear_shrs: List[List[Shrinkable[Any]]] = []
+            state: Any = None
+            model: Any = None
+            dump = ConcurrentTestDump()
+            try:
+                for callback in self._startup_callbacks:
+                    callback()
+
+                # Remember where initial generation starts so every later
+                # replay (rear simulation, shrink candidates) gets a fresh,
+                # equivalent state from ``make`` instead of a copy.
+                make = self._initial_factory(self._rng.getstate())
+                state, model = self._generate_initial(self._rng)
+
+                def pick_size() -> int:
+                    if self.max_actions <= 0:
+                        return 0
+                    return self._rng.randint(1, self.max_actions)
+
+                # Front: generated and executed one action at a time.
+                for _ in range(pick_size()):
+                    pair_shr = self._gen_pair(state, model)
+                    front_shrs.append(pair_shr)
+                    dump.front_names.append(repr(pair_shr.value[1]))
+                    self._run_action_hooked(pair_shr.value[1], state, model)
+
+                # Rears: generated by simulating on a fresh post-front state.
+                make_post_front = self._post_front_factory(
+                    make, [shr.value[1] for shr in front_shrs]
+                )
+                for _ in range(num_rears):
+                    sim_state, sim_model = make_post_front()
+                    rear: List[Shrinkable[Any]] = []
+                    for _ in range(pick_size()):
+                        pair_shr = self._gen_pair(sim_state, sim_model)
+                        rear.append(pair_shr)
+                        try:
+                            self._run_action(pair_shr.value[1], sim_state, sim_model)
+                        except Exception:
+                            break  # state beyond this point is undefined
+                    rear_shrs.append(rear)
+
+                run_rear_threads(
+                    state,
+                    model,
+                    [[p.value[1] for p in rear] for rear in rear_shrs],
+                    self._run_action_hooked,
+                    dump,
+                    self.concurrency_timeout_ms,
+                )
+                self._call_post_check(state, model)
+
+                for callback in self._cleanup_callbacks:
+                    try:
+                        callback()
+                    except Exception:
+                        pass  # cleanup errors never fail the test
+            except Exception as e:
+                for callback in self._cleanup_callbacks:
+                    try:
+                        callback()
+                    except Exception:
+                        pass
+                minimal_inputs: Optional[List[Any]] = None
+                initial_repr: Any = state
+                if make is not None:
+                    minimal_inputs = self._shrink_concurrent(
+                        make, front_shrs, rear_shrs
+                    )
+                    try:
+                        initial_repr = make()[0]
+                    except Exception:
+                        pass
+                failing_inputs: List[Any] = [
+                    initial_repr,
+                    [shr.value[1] for shr in front_shrs],
+                ]
+                failing_inputs.extend([p.value[1] for p in rear] for rear in rear_shrs)
+                message = f"Stateful property failed on run {run + 1}: {e}"
+                if num_rears:
+                    message += f"\nInterleaving: {dump.render()}"
+                raise PropertyTestError(
+                    message,
+                    failing_inputs=failing_inputs,
+                    minimal_inputs=minimal_inputs,
+                )
+
+    def _shrink_pair_list(
+        self,
+        shrinkables: List[Shrinkable[Any]],
+        base: Callable[[], Tuple[Any, Any]],
+        fails: Callable[[List[Tuple[Any, Any]]], bool],
+        shrink_started_at: float,
+        max_attempts: Optional[int],
+        label: str,
+    ) -> List[Tuple[Any, Any]]:
+        """Shrink one action list (front or a rear) while everything else is fixed.
+
+        ``fails(pairs)`` runs the whole scenario with this list replaced by
+        ``pairs``.  ``base`` builds a fresh (state, model) the list starts from,
+        used to replay prefixes for PrefixParams shrinking.
+        """
+        if not shrinkables:
+            return []
+        current: List[Tuple[Any, Any]] = [shr.value for shr in shrinkables]
+
+        stream = shrinkable_array(shrinkables, min_size=0).shrinks()
+        while not stream.is_empty():
+            if self._has_exceeded_timeout(shrink_started_at, self.shrink_timeout_ms):
+                break
+            candidate = stream.head()
+            if candidate is None:
+                break
+            pairs = candidate.value
+            if self._test_shrink_candidate_with_retries(
+                f"{label}={[p[1] for p in pairs]!r}",
+                lambda: fails(pairs),
+                shrink_started_at,
+                max_attempts,
+            ):
+                current = pairs
+                stream = candidate.shrinks()
+                self._write_output(
+                    f"  stateful shrinking found simpler {label}: "
+                    f"{len(current)} actions\n"
+                )
+                continue
+            stream = stream.tail()
+
+        if self.action_gen_factory is None:
+            return current
+
+        # PrefixParams: regenerate each non-last action from its bookmark against
+        # the live state reached by replaying the prefix, then walk its shrinks.
+        for i in range(len(current) - 1):
+            if self._has_exceeded_timeout(shrink_started_at, self.shrink_timeout_ms):
+                break
+            try:
+                live_state, live_model = base()
+                for j in range(i):
+                    self._run_action(current[j][1], live_state, live_model)
+            except Exception:
+                continue
+            bookmark = current[i][0]
+            fresh_rng = random.Random()
+            fresh_rng.setstate(bookmark)
+            try:
+                fresh_shr = self.action_gen_factory(live_state, live_model).generate(
+                    fresh_rng
+                )
+            except Exception:
+                continue
+            shrinks = fresh_shr.shrinks()
+            while not shrinks.is_empty():
+                if self._has_exceeded_timeout(
+                    shrink_started_at, self.shrink_timeout_ms
+                ):
+                    break
+                action_candidate = shrinks.head()
+                if action_candidate is None:
+                    break
+                trial = list(current)
+                trial[i] = (bookmark, action_candidate.value)
+                if self._test_shrink_candidate_with_retries(
+                    f"{label} prefix params slot {i}",
+                    lambda: fails(trial),
+                    shrink_started_at,
+                    max_attempts,
+                ):
+                    current = trial
+                    shrinks = action_candidate.shrinks()
+                    self._write_output(
+                        f"  stateful shrinking found simpler action at {label} "
+                        f"slot {i} via prefix params\n"
+                    )
+                else:
+                    shrinks = shrinks.tail()
+        return current
+
+    def _shrink_concurrent(
+        self,
+        make: Callable[[], Tuple[Any, Any]],
+        front_shrs: List[Shrinkable[Any]],
+        rear_shrs: List[List[Shrinkable[Any]]],
+    ) -> List[Any]:
+        """Shrink a failure from concurrent / post-check mode.
+
+        Modeled on cppproptest2: every candidate starts from a fresh state
+        built by ``make`` (seed replay), and the initial state itself is not
+        shrunk.  Stages: drop rear threads (all of them first), shrink each
+        rear, then shrink the front.  Rears are shrunk before the front because
+        their PrefixParams replay from the post-front state of the *original*
+        front.  Every candidate is run several times
+        (``CONCURRENT_SHRINK_ASSESSMENT_RUNS``, or ``shrink_max_retries + 1``
+        if set) since interleavings differ from run to run.
+        """
+        started = time.monotonic()
+        max_attempts: Optional[int] = None
+        if rear_shrs:
+            max_attempts = (
+                self.shrink_max_retries + 1
+                if self.shrink_max_retries > 0
+                else CONCURRENT_SHRINK_ASSESSMENT_RUNS
+            )
+
+        cur_front: List[Tuple[Any, Any]] = [shr.value for shr in front_shrs]
+        cur_rears: List[List[Tuple[Any, Any]]] = [
+            [shr.value for shr in rear] for rear in rear_shrs
+        ]
+        rear_shrs = list(rear_shrs)
+        original_post_front = self._post_front_factory(
+            make, [pair[1] for pair in cur_front]
+        )
+
+        def acts(pairs: List[Tuple[Any, Any]]) -> List[Any]:
+            return [p[1] for p in pairs]
+
+        def fails(
+            front: List[Tuple[Any, Any]], rears: List[List[Tuple[Any, Any]]]
+        ) -> bool:
+            return self._candidate_fails_concurrent(
+                make, acts(front), [acts(r) for r in rears]
+            )
+
+        def attempt(label: str, run: Callable[[], bool]) -> bool:
+            return self._test_shrink_candidate_with_retries(
+                label, run, started, max_attempts
+            )
+
+        def timed_out() -> bool:
+            return self._has_exceeded_timeout(started, self.shrink_timeout_ms)
+
+        # Stage 1: drop rear threads (fully sequential first, then one at a time).
+        progress = True
+        while cur_rears and progress and not timed_out():
+            progress = False
+            keeps: List[List[int]] = [[]]
+            if len(cur_rears) > 1:
+                keeps += [
+                    [k for k in range(len(cur_rears)) if k != i]
+                    for i in range(len(cur_rears))
+                ]
+            for keep in keeps:
+                if attempt(
+                    f"rear threads kept={keep}",
+                    lambda: fails(cur_front, [cur_rears[k] for k in keep]),
+                ):
+                    cur_rears = [cur_rears[k] for k in keep]
+                    rear_shrs = [rear_shrs[k] for k in keep]
+                    progress = True
+                    self._write_output(
+                        f"  stateful shrinking reduced rear threads to {len(keep)}\n"
+                    )
+                    break
+
+        # Stage 2: each remaining rear list.
+        for i in range(len(rear_shrs)):
+
+            def fails_rear(pairs: List[Tuple[Any, Any]], i: int = i) -> bool:
+                rears = list(cur_rears)
+                rears[i] = pairs
+                return fails(cur_front, rears)
+
+            cur_rears[i] = self._shrink_pair_list(
+                rear_shrs[i],
+                original_post_front,
+                fails_rear,
+                started,
+                max_attempts,
+                f"rear{i}",
+            )
+
+        # Stage 3: the front list.
+        cur_front = self._shrink_pair_list(
+            front_shrs,
+            make,
+            lambda pairs: fails(pairs, cur_rears),
+            started,
+            max_attempts,
+            "front",
+        )
+
+        initial_state = make()[0]
+        return [initial_state, acts(cur_front)] + [acts(r) for r in cur_rears]
+
 
 def simpleActionGenOf(
     state_type: type, *action_gens: Generator[SimpleAction[S]]
@@ -702,6 +1223,11 @@ def statefulProperty(
     action_gen_factory: Optional[
         Callable[[S, Optional[A]], Generator[Action[S, A]]]
     ] = None,
+    max_concurrency: int = 0,
+    post_check: Optional[Callable[..., None]] = None,
+    concurrency_timeout_ms: Optional[int] = None,
+    on_action_start: Optional[Callable[[Any, Any], None]] = None,
+    on_action_end: Optional[Callable[[Any, Any], None]] = None,
 ) -> StatefulProperty[S, A]:
     """Create a stateful property for testing.
 
@@ -730,6 +1256,11 @@ def statefulProperty(
             ],
             action_gen_factory,
         ),
+        max_concurrency=max_concurrency,
+        post_check=post_check,
+        concurrency_timeout_ms=concurrency_timeout_ms,
+        on_action_start=on_action_start,
+        on_action_end=on_action_end,
     )
 
 
@@ -748,6 +1279,11 @@ def simpleStatefulProperty(
     action_gen_factory: Optional[
         Callable[[S, None], Generator[SimpleAction[S]]]
     ] = None,
+    max_concurrency: int = 0,
+    post_check: Optional[Callable[..., None]] = None,
+    concurrency_timeout_ms: Optional[int] = None,
+    on_action_start: Optional[Callable[[Any, Any], None]] = None,
+    on_action_end: Optional[Callable[[Any, Any], None]] = None,
 ) -> StatefulProperty[S, A]:
     """Create a simple stateful property for testing without a model.
 
@@ -776,4 +1312,9 @@ def simpleStatefulProperty(
             ],
             action_gen_factory,
         ),
+        max_concurrency=max_concurrency,
+        post_check=post_check,
+        concurrency_timeout_ms=concurrency_timeout_ms,
+        on_action_start=on_action_start,
+        on_action_end=on_action_end,
     )
