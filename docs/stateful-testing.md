@@ -3,322 +3,217 @@
 !!! warning "Work in Progress"
     Stateful testing feature is still in progress. It may be usable in some cases but may have bugs and behave unexpectedly.
 
-Stateful testing involves defining a sequence of actions or commands that can be applied to a system under test and verifying properties or invariants about the system's state after executing these sequences.
+Stateful testing involves defining a sequence of actions that can be applied to a system under test and verifying properties or invariants about the system's state after executing these sequences.
 
-`python-proptest` provides utilities for defining state machines and generating sequences of commands to effectively test stateful systems. It allows you to model the state of your system, define actions that change the state, and automatically run sequences of these actions to find bugs.
+`python-proptest` lets you describe the system's initial state, generate random sequences of actions that mutate it, and check invariants along the way. When a sequence fails, it is shrunk to a minimal counterexample.
 
 ## Core Concepts
 
-Stateful testing in `python-proptest` revolves around the `StatefulProperty` class, which orchestrates the test execution. Here are the key components:
+1.  **Initial state**: a generator (`Generator[S]`) that produces the system under test. It is generated once per run; the generated value is deep-copied before use so shrinking can restart from a clean copy (see [Concurrent Stateful Testing](#concurrent-stateful-testing) for the exception).
+2.  **Actions** operate on the state:
+    *   `SimpleAction(func, name=None)`: `func(state) -> None`. Use it when you have no model.
+    *   `Action(func, name=None)`: `func(state, model) -> None`. Updates both the real object and the model.
+3.  **Model** (optional): a simplified representation of the expected state, supplied through `initial_model_gen`. Actions typically assert that the system agrees with the model.
+4.  **Action generation**, one of:
+    *   `action_gen`: a single `Generator` of actions that ignores the current state. Combine several with `simpleActionGenOf(StateType, *gens)` or `actionGenOf(StateType, ModelType, *gens)` (both are thin wrappers around `Gen.one_of`).
+    *   `action_gen_factory`: a function `(state, model) -> Generator` that picks the generator for the *next* action based on the *current* state (`model` is `None` without a model). This is the only mode that supports prefix-parameter shrinking.
 
-1.  **Initial State (`ObjectType`)**: You need a generator (`Generator[ObjectType]`) that produces the initial state of the system under test for each test run.
-2.  **Actions (`Action` or `SimpleAction`)**: Actions represent operations that modify the system's state.
-    *   `SimpleAction`: Used when you don't need an explicit model. It takes a function `(obj: ObjectType) -> None`.
-    *   `Action`: Used when you have a model. It takes a function `(obj: ObjectType, model: ModelType) -> None` and updates both the real object and the model.
-3.  **Model (`ModelType`, Optional)**: A simplified representation of the system's state. It's used to verify the correctness of the actual system's state after each action.
-4.  **Model Factory (`model_factory`, Optional)**: A function `(obj: ObjectType) -> ModelType` that creates the initial model state based on the initial object state. Required if using a model.
-5.  **Action Generation (`action_gen_factory` or `simple_action_gen_factory`)**: A factory function that returns a generator for the *next* action based on the *current* state of the object (and model, if applicable).
-    *   `SimpleActionGenFactory`: `(obj: ObjectType) -> Generator[SimpleAction[ObjectType]]`
-    *   `ActionGenFactory`: `(obj: ObjectType, model: ModelType) -> Generator[Action[ObjectType, ModelType]]`
-    `python-proptest` provides helpers like `simple_action_gen_of` and `action_gen_of` to combine multiple action generators.
+Exactly one of `action_gen` or `action_gen_factory` must be given.
 
 ## Creating a Stateful Property
 
-You typically use factory functions to create a `StatefulProperty`:
-
-*   **`simple_stateful_property<ObjectType>(initial_gen, simple_action_gen_factory)`**: Use this when you don't need an explicit model. Checks are usually performed within the `SimpleAction` implementations (e.g., asserting invariants after an operation).
+*   **`simpleStatefulProperty(initial_gen, action_gen=None, ..., action_gen_factory=None)`**: no explicit model. Checks are made inside the `SimpleAction`s or in a `post_check`.
 
     ```python
-    from python_proptest import Gen, simple_stateful_property, SimpleAction
-    from typing import List
+    from python_proptest import Gen, SimpleAction, simpleActionGenOf, simpleStatefulProperty
 
-    # Define the system type
-    MySystem = List[int]
+    initial_gen = Gen.just([])  # the system under test: a list
 
-    # Generator for the initial state (e.g., an empty list)
-    initial_gen = Gen.just([])
+    add_gen = Gen.int().map(lambda val: SimpleAction(lambda arr: arr.append(val), f"Add({val})"))
+    clear_gen = Gen.just(SimpleAction(lambda arr: arr.clear(), "Clear"))
 
-    # Action: Add an element
-    def add_action_gen():
-        return Gen.int().map(lambda val:
-            SimpleAction(lambda arr: arr.append(val))
-        )
-
-    # Action: Clear the list
-    def clear_action_gen():
-        return Gen.just(
-            SimpleAction(lambda arr: arr.clear())
-        )
-
-    # Combine action generators
-    def action_factory(obj: MySystem):
-        return Gen.one_of(add_action_gen(), clear_action_gen())
-
-    # Create the property
-    prop = simple_stateful_property(initial_gen, action_factory)
-
-    # Run the test
+    prop = simpleStatefulProperty(
+        initial_gen,
+        simpleActionGenOf(list, add_gen, clear_gen),
+        num_runs=50,
+        max_actions=20,
+    )
     prop.go()
     ```
 
-*   **`stateful_property<ObjectType, ModelType>(initial_gen, model_factory, action_gen_factory)`**: Use this when you want to maintain a separate model to verify the system's behavior against.
+*   **`statefulProperty(initial_gen, action_gen=None, ..., initial_model_gen=None, action_gen_factory=None)`**: maintains a model next to the system.
 
     ```python
-    from python_proptest import Gen, stateful_property, Action
-    from typing import List, Dict
+    from python_proptest import Action, Gen, actionGenOf, statefulProperty
 
-    # Define the system and model types
-    MySystem = List[int]
-    MyModel = Dict[str, int]  # Simplified model: {"count": int}
+    def add_action(val):
+        def run(arr, model):
+            arr.append(val)
+            model["count"] += 1
+            assert len(arr) == model["count"]
+        return Action(run, f"Add({val})")
 
-    # Initial state generator
-    initial_gen = Gen.list(Gen.int(), min_length=0, max_length=10)
+    def pop_action(arr, model):
+        if arr:
+            arr.pop()
+            model["count"] -= 1
+        assert len(arr) == model["count"]
 
-    # Model factory
-    def model_factory(arr: MySystem) -> MyModel:
-        return {"count": len(arr)}
+    add_gen = Gen.int().map(add_action)
+    pop_gen = Gen.just(Action(pop_action, "Pop"))
 
-    # Action: Add element (updates object and model)
-    def add_action_gen():
-        return Gen.int().map(lambda val:
-            Action(lambda arr, model: (
-                arr.append(val),
-                model.update({"count": model["count"] + 1})
-            ))
-        )
-
-    # Action: Remove element (updates object and model)
-    def remove_action_gen():
-        return Gen.just(
-            Action(lambda arr, model: (
-                arr.pop() if arr else None,
-                model.update({"count": max(0, model["count"] - 1)}) if arr else None
-            ))
-        )
-
-    # Action generator factory
-    def action_factory(obj: MySystem, model: MyModel):
-        return Gen.one_of(add_action_gen(), remove_action_gen())
-
-    # Create the property
-    prop = stateful_property(initial_gen, model_factory, action_factory)
-
-    # Run the test
+    prop = statefulProperty(
+        Gen.just([]),
+        actionGenOf(list, dict, add_gen, pop_gen),
+        initial_model_gen=Gen.lazy(lambda: {"count": 0}),
+        num_runs=50,
+    )
     prop.go()
+    ```
+
+*   **State-dependent actions** with `action_gen_factory`:
+
+    ```python
+    from python_proptest import Gen, SimpleAction, simpleStatefulProperty
+
+    push_gen = Gen.int().map(lambda v: SimpleAction(lambda s: s.append(v), f"Push({v})"))
+    pop_gen = Gen.just(SimpleAction(lambda s: s.pop(), "Pop"))
+
+    def action_factory(stack, model):
+        # only allow Pop when there is something to pop
+        return push_gen if not stack else Gen.one_of(push_gen, pop_gen)
+
+    simpleStatefulProperty(Gen.just([]), action_gen_factory=action_factory).go()
     ```
 
 ## Configuration
 
-The `StatefulProperty` instance provides several methods for configuration:
+Most options are keyword arguments of the factory functions (and of `StatefulProperty`), and many also have chainable setters:
 
-*   `set_seed(seed)`: Sets the initial seed for the random number generator for reproducible tests.
-*   `set_num_runs(num_runs)`: Sets the number of test sequences to execute (default: 100).
-*   `set_min_actions(min_actions)` / `set_max_actions(max_actions)`: Sets the minimum and maximum number of actions per sequence (default: 1-100).
-*   `set_verbosity(verbose)`: Enables/disables verbose logging during execution.
-*   `set_on_startup(startup_func)`: Sets a function to run before each test sequence.
-*   `set_on_cleanup(cleanup_func)`: Sets a function to run after each successful test sequence.
-*   `set_post_check(post_check_func)`: Sets a function to run after all actions in a sequence have completed successfully. Useful for final state validation. You can also use `set_post_check_without_model((obj: ObjectType) -> None)`.
-*   `set_shrink_max_retries(retries)`: Retries each shrink candidate to help identify failures in flaky stateful properties.
-*   `set_shrink_timeout_ms(timeout_ms)`: Caps the total time spent shrinking a failing stateful sequence.
-*   `set_shrink_retry_timeout_ms(timeout_ms)`: Caps the retry time budget for each individual shrink candidate.
-*   `set_output_stream(stream)` / `set_error_stream(stream)`: Redirects runner output to objects with a `write(str)` method.
-*   `set_on_reproduction_stats(callback)`: Receives `{"num_reproduced", "total_runs", "elapsed_sec", "args_as_string"}` after each stateful shrink candidate retry assessment.
+| Option | Meaning |
+|---|---|
+| `num_runs` (default 100) | Number of action sequences to try |
+| `max_actions` (default 100) | Each sequence has between 1 and `max_actions` actions |
+| `seed` | Seed for reproducible runs (`int` or `str`) |
+| `post_check` / `set_post_check(fn)` | Called after all actions (and worker threads) finish, as `fn(state)` or `fn(state, model)` depending on how many positional parameters it declares; raise to fail |
+| `setOnStartup(fn)` / `setOnCleanup(fn)` | Callbacks before / after each sequence (cleanup also runs after a failure) |
+| `shrink_max_retries` / `set_shrink_max_retries(n)` | Retry each shrink candidate `n` extra times (for flaky properties) |
+| `shrink_timeout_ms` / `set_shrink_timeout_ms(ms)` | Cap total shrinking time |
+| `shrink_retry_timeout_ms` / `set_shrink_retry_timeout_ms(ms)` | Cap retry time per shrink candidate |
+| `output_stream` / `error_stream` | Objects with `write(str)` that receive runner output |
+| `on_reproduction_stats` | Receives `{"num_reproduced", "total_runs", "elapsed_sec", "args_as_string"}` per shrink candidate |
+| `max_concurrency`, `concurrency_timeout_ms`, `on_action_start`, `on_action_end` | See [Concurrent Stateful Testing](#concurrent-stateful-testing) |
 
 ```python
-from python_proptest import simple_stateful_property, Gen, SimpleAction
+from python_proptest import Gen, SimpleAction, simpleStatefulProperty
+
+def check_not_empty(counter):
+    assert len(counter) >= 1, "expected at least one increment"
 
 def test_configured_stateful_property():
-    # Define a simple counter system
-    Counter = int
-
-    # Initial state
-    initial_gen = Gen.just(0)
-
-    # Actions
-    def increment_action():
-        return Gen.just(SimpleAction(lambda counter: counter + 1))
-
-    def decrement_action():
-        return Gen.just(SimpleAction(lambda counter: max(0, counter - 1)))
-
-    def action_factory(counter: Counter):
-        return Gen.one_of(increment_action(), decrement_action())
-
-    # Create and configure the property
-    prop = simple_stateful_property(initial_gen, action_factory)
-    prop.set_seed(42)  # Reproducible tests
-    prop.set_num_runs(50)  # Fewer runs for faster testing
-    prop.set_min_actions(5)  # At least 5 actions per sequence
-    prop.set_max_actions(20)  # At most 20 actions per sequence
-    prop.set_verbosity(True)  # Enable verbose output
-    prop.set_shrink_max_retries(2)  # Retry flaky shrink candidates
-    prop.set_shrink_timeout_ms(1000)  # Cap total shrink time
-
-    # Add startup and cleanup functions
-    prop.set_on_startup(lambda: print("Starting test sequence"))
-    prop.set_on_cleanup(lambda: print("Test sequence completed"))
-
-    # Add post-check to verify final state
-    prop.set_post_check_without_model(lambda counter: counter >= 0)
-
-    # Run the test
+    increment = Gen.just(SimpleAction(lambda c: c.append(1), "Increment"))
+    prop = simpleStatefulProperty(
+        Gen.just([]),
+        increment,
+        seed=42,
+        num_runs=50,
+        max_actions=20,
+        post_check=check_not_empty,
+    )
+    prop.set_shrink_max_retries(2).set_shrink_timeout_ms(1000)
     prop.go()
-```
 
-## Advanced Stateful Testing Examples
-
-### Testing a Stack Data Structure
-
-```python
-from python_proptest import simple_stateful_property, Gen, SimpleAction
-from typing import List
-
-def test_stack_implementation():
-    # Define the stack system
-    Stack = List[int]
-
-    # Initial state: empty stack
-    initial_gen = Gen.just([])
-
-    # Action: Push an element
-    def push_action():
-        return Gen.int().map(lambda val:
-            SimpleAction(lambda stack: stack.append(val))
-        )
-
-    # Action: Pop an element
-    def pop_action():
-        return Gen.just(
-            SimpleAction(lambda stack: stack.pop() if stack else None)
-        )
-
-    # Action: Peek at the top element
-    def peek_action():
-        return Gen.just(
-            SimpleAction(lambda stack: stack[-1] if stack else None)
-        )
-
-    # Action generator factory
-    def action_factory(stack: Stack):
-        # Only allow pop/peek if stack is not empty
-        if not stack:
-            return push_action()
-        else:
-            return Gen.one_of(push_action(), pop_action(), peek_action())
-
-    # Create the property
-    prop = simple_stateful_property(initial_gen, action_factory)
-    prop.set_post_check_without_model(lambda stack: len(stack) >= 0)
-
-    # Run the test
-    prop.go()
-```
-
-### Testing a Bank Account with Model
-
-```python
-from python_proptest import stateful_property, Gen, Action
-from typing import Dict, Any
-
-def test_bank_account():
-    # Define the system and model types
-    BankAccount = Dict[str, Any]  # {"balance": float, "transactions": List[float]}
-    AccountModel = Dict[str, Any]  # {"balance": float, "transaction_count": int}
-
-    # Initial state generator
-    initial_gen = Gen.dict(
-        Gen.just("balance"),
-        Gen.float(min_value=0.0, max_value=1000.0),
-        min_size=1,
-        max_size=1
-    ).map(lambda d: {**d, "transactions": []})
-
-    # Model factory
-    def model_factory(account: BankAccount) -> AccountModel:
-        return {
-            "balance": account["balance"],
-            "transaction_count": len(account["transactions"])
-        }
-
-    # Action: Deposit money
-    def deposit_action():
-        return Gen.float(min_value=0.01, max_value=100.0).map(lambda amount:
-            Action(lambda account, model: (
-                account.update({
-                    "balance": account["balance"] + amount,
-                    "transactions": account["transactions"] + [amount]
-                }),
-                model.update({
-                    "balance": model["balance"] + amount,
-                    "transaction_count": model["transaction_count"] + 1
-                })
-            ))
-        )
-
-    # Action: Withdraw money
-    def withdraw_action():
-        return Gen.float(min_value=0.01, max_value=100.0).map(lambda amount:
-            Action(lambda account, model: (
-                account.update({
-                    "balance": max(0, account["balance"] - amount),
-                    "transactions": account["transactions"] + [-amount]
-                }),
-                model.update({
-                    "balance": max(0, model["balance"] - amount),
-                    "transaction_count": model["transaction_count"] + 1
-                })
-            ))
-        )
-
-    # Action generator factory
-    def action_factory(account: BankAccount, model: AccountModel):
-        return Gen.one_of(deposit_action(), withdraw_action())
-
-    # Create the property
-    prop = stateful_property(initial_gen, model_factory, action_factory)
-
-    # Add post-check to verify model consistency
-    def post_check(account: BankAccount, model: AccountModel):
-        assert account["balance"] == model["balance"]
-        assert len(account["transactions"]) == model["transaction_count"]
-        assert account["balance"] >= 0
-
-    prop.set_post_check(post_check)
-    prop.go()
+test_configured_stateful_property()
 ```
 
 ## Shrinking in Stateful Testing
 
-If a test sequence fails (an action throws an error or the `post_check` fails), `python-proptest` automatically tries to **shrink** the test case to find a minimal reproduction. It does this by:
+A failure is an exception raised by an action, by `post_check`, or by an assertion. `python-proptest` then raises a `PropertyTestError` whose `minimal_inputs` is `[initial_state, actions]` for the smallest failing case it found, by:
 
-1.  **Shrinking the Action Sequence**: Trying shorter sequences or simpler actions.
-2.  **Shrinking the Initial State**: Trying simpler versions of the initial state generated by `initial_gen`.
-
-The goal is to present the simplest possible initial state and sequence of actions that trigger the failure, making debugging easier. The error message will report the shrunk arguments if successful.
+1.  **Sequence shrinking**: dropping actions and simplifying their parameters.
+2.  **Initial-state shrinking**: trying simpler initial states.
+3.  **Prefix-parameter shrinking** (only with `action_gen_factory`): re-generating each earlier action against the state it actually ran on, so shrunk parameters stay valid.
 
 ```python
-from python_proptest import simple_stateful_property, Gen, SimpleAction
+from python_proptest import Gen, PropertyTestError, SimpleAction, simpleStatefulProperty
 
-def test_failing_stateful_property():
-    # This will demonstrate shrinking in action
-    Counter = int
+def must_not_go_negative(counter):
+    if counter[0] < 0:
+        raise AssertionError("counter went negative")
 
-    initial_gen = Gen.just(0)
+inc = Gen.just(SimpleAction(lambda c: c.__setitem__(0, c[0] + 1), "Inc"))
+dec = Gen.just(SimpleAction(lambda c: c.__setitem__(0, c[0] - 1), "Dec"))
 
-    def increment_action():
-        return Gen.just(SimpleAction(lambda counter: counter + 1))
-
-    def decrement_action():
-        return Gen.just(SimpleAction(lambda counter: counter - 1))
-
-    def action_factory(counter: Counter):
-        return Gen.one_of(increment_action(), decrement_action())
-
-    prop = simple_stateful_property(initial_gen, action_factory)
-
-    # This will fail and show shrinking in action
-    prop.set_post_check_without_model(lambda counter: counter >= 0)
+prop = simpleStatefulProperty(
+    Gen.lazy(lambda: [0]),
+    Gen.one_of(inc, dec),
+    num_runs=50,
+    post_check=must_not_go_negative,
+)
+try:
     prop.go()
+except PropertyTestError as e:
+    print(e.minimal_inputs)  # [[0], [Dec]]
 ```
+
+## Concurrent Stateful Testing
+
+With `max_concurrency=n` (n > 1) a run has two parts:
+
+1. a sequential **front** action list, run on the calling thread, and
+2. `n` **rear** action lists, each run on its own thread against the **same** state and model, started together by a barrier.
+
+After all threads have joined, `post_check` runs. Any exception raised by an action on any thread fails the run. This mirrors the concurrency model of [cppproptest2](https://github.com/kindone/cppproptest2).
+
+```python
+import threading
+from python_proptest import Gen, SimpleAction, simpleStatefulProperty
+
+class Counter:
+    def __init__(self):
+        self.n = 0
+        self.expected = 0
+        self.lock = threading.Lock()
+
+    def increment_unsafe(self):
+        with self.lock:
+            self.expected += 1
+        value = self.n
+        self.n = value + 1          # lost update when threads interleave
+
+def check(c):
+    assert c.n == c.expected, f"lost update: {c.n} != {c.expected}"
+
+increment = SimpleAction(lambda c: c.increment_unsafe(), "Increment")
+
+prop = simpleStatefulProperty(
+    Gen.lazy(Counter),               # a *new* Counter per run / shrink candidate
+    Gen.just(increment),
+    max_concurrency=4,
+    post_check=check,
+)
+prop.go()
+```
+
+### Requirements
+
+*   **Free-threaded Python only.** `max_concurrency > 1` requires a free-threaded build (3.13t or later) with the GIL disabled. Otherwise `ConcurrencyNotSupportedError` is raised, both when configuring the property and at the start of `go()` (the GIL can be re-enabled by importing an extension module that doesn't support free threading). `max_concurrency` of `0` or `1` is always sequential. Use `python_proptest.is_free_threaded()` to check.
+*   **State must be created fresh per call.** As in cppproptest2, the initial state is rebuilt by replaying the generator from a saved RNG state for every rear simulation and shrink candidate, instead of being copied. Use a generator that builds a new object each time (`Gen.lazy(Counter)`); this lets state hold locks and other non-copyable resources. A generator that returns one shared instance (`Gen.just(obj)`) is deep-copied when possible; if it cannot be deep-copied, the shared instance is reused and will accumulate changes across runs. The generator must be deterministic for a given RNG.
+*   **Actions and the model are shared across threads.** The model is accessed concurrently too, so put model checks in `post_check` rather than synchronizing them in actions. Generation always happens on the calling thread.
+
+### Timeouts, deadlocks and hooks
+
+*   `concurrency_timeout_ms` / `set_concurrency_timeout_ms(ms)`: fail the run if the worker threads are still running after `ms` milliseconds. A `ConcurrencyTimeoutError` is raised listing each stuck worker's current action and stack, so a deadlock is reported (and shrunk) instead of hanging the test run. Python cannot kill threads, so stuck workers are left running as daemon threads. The default is no timeout, and the front list on the calling thread is not covered by it.
+*   `on_action_start(state, model)` / `on_action_end(state, model)` (and `set_on_action_start` / `set_on_action_end`): called around every action, on the thread running it, so they must be thread-safe when `max_concurrency > 1`. Setting a hook, like `post_check`, makes `go()` use this execution path even with `max_concurrency` of `0` or `1`.
+
+### Reproducing and shrinking
+
+A seed fixes the generated action lists but **not** the thread interleaving, so a failure may not reproduce on every run. To cope with this, every shrink candidate is run 10 times and counts as failing if any run fails (set `shrink_max_retries` to use `shrink_max_retries + 1` runs instead). Shrinking proceeds in this order, and the initial state itself is not shrunk:
+
+1. drop rear threads (all of them first, then one at a time),
+2. shrink each rear list (sequence pruning, element-wise, and prefix parameters),
+3. shrink the front list.
+
+The failure report lists the interleaving observed in the failing run (`front -> thr0 Inc start -> thr1 Inc start -> ...`), and `PropertyTestError.minimal_inputs` is `[state, front, rear0, rear1, ...]`.
 
 Stateful testing is particularly powerful for testing systems with complex state transitions, concurrent operations, or systems where the order of operations matters. It helps uncover race conditions, state inconsistencies, and other subtle bugs that are difficult to find with traditional unit tests.
