@@ -12,6 +12,7 @@ from python_proptest import (
     PropertyTestError,
     SimpleAction,
     is_free_threaded,
+    simpleActionGenOf,
     simpleStatefulProperty,
     statefulProperty,
 )
@@ -188,6 +189,47 @@ class TestConcurrentExecution(unittest.TestCase):
         original = ctx.exception.failing_inputs
         self.assertLessEqual(len(minimal[1]), len(original[1]))
         self.assertLessEqual(len(minimal[2]), len(original[2]))
+
+    def test_shrinking_revisits_rears_after_front_shrinks(self):
+        # A check-then-act race on an account.  While the front list is still
+        # the original one (it changes the starting balance), the rears need a
+        # Deposit to overdraw; only once the front is shrunk away can the
+        # rears shrink to the two bare Withdraws.  Needs repeated shrink passes.
+        class Account:
+            def __init__(self):
+                self.balance = 100
+                self._lock = threading.Lock()
+
+            def withdraw(self, amount):
+                if self.balance >= amount:  # check ...
+                    time.sleep(0.0005)
+                    self.balance -= amount  # ... then act
+
+            def deposit(self, amount):
+                with self._lock:
+                    self.balance += amount
+
+        withdraw = Gen.int(min_value=1, max_value=100).map(
+            lambda n: SimpleAction(lambda a: a.withdraw(n), f"Withdraw({n})")
+        )
+        deposit = Gen.int(min_value=1, max_value=50).map(
+            lambda n: SimpleAction(lambda a: a.deposit(n), f"Deposit({n})")
+        )
+        prop = simpleStatefulProperty(
+            Gen.lazy(Account),
+            simpleActionGenOf(Account, withdraw, deposit),
+            max_concurrency=3,
+            post_check=lambda a: _assert_equal(a.balance >= 0, True),
+            num_runs=50,
+            max_actions=6,
+            seed=1,
+        )
+        with self.assertRaises(PropertyTestError) as ctx:
+            prop.go()
+        _, front, *rears = ctx.exception.minimal_inputs
+        self.assertEqual(front, [])
+        self.assertEqual([len(r) for r in rears], [1, 1])
+        self.assertTrue(all(repr(r[0]).startswith("Withdraw") for r in rears))
 
     def test_state_dependent_factory_with_concurrency(self):
         increment = SimpleAction(lambda c: c.increment(), "Increment")

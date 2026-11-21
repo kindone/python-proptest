@@ -1080,6 +1080,27 @@ class StatefulProperty(Generic[S, A]):
                     shrinks = shrinks.tail()
         return current
 
+    @staticmethod
+    def _reshrinkables(
+        current: List[Tuple[Any, Any]], originals: List[Shrinkable[Any]]
+    ) -> List[Shrinkable[Any]]:
+        """Return shrinkables whose values are ``current``.
+
+        After a first shrink pass ``current`` is a subsequence/simplification of
+        the original list, so later passes start from fresh leaf shrinkables of
+        the current values (still re-shrunk by dropping elements); values that
+        are unchanged keep their original shrink trees.
+        """
+        by_repr = {repr(shr.value[1]): shr for shr in originals}
+        result: List[Shrinkable[Any]] = []
+        for pair in current:
+            known = by_repr.get(repr(pair[1]))
+            if known is not None and repr(known.value[1]) == repr(pair[1]):
+                result.append(known)
+            else:
+                result.append(Shrinkable(pair))
+        return result
+
     def _shrink_concurrent(
         self,
         make: Callable[[], Tuple[Any, Any]],
@@ -1156,32 +1177,43 @@ class StatefulProperty(Generic[S, A]):
                     )
                     break
 
-        # Stage 2: each remaining rear list.
-        for i in range(len(rear_shrs)):
+        # Stages 2 and 3, repeated until a fixed point: shrinking the front
+        # changes the state the rears start from, which can make further rear
+        # shrinks possible (and vice versa), so one pass is not enough.
+        max_rounds = 5
+        for _ in range(max_rounds):
+            before = ([acts(cur_front)], [acts(r) for r in cur_rears])
 
-            def fails_rear(pairs: List[Tuple[Any, Any]], i: int = i) -> bool:
-                rears = list(cur_rears)
-                rears[i] = pairs
-                return fails(cur_front, rears)
+            # Stage 2: each remaining rear list.
+            for i in range(len(rear_shrs)):
 
-            cur_rears[i] = self._shrink_pair_list(
-                rear_shrs[i],
-                original_post_front,
-                fails_rear,
+                def fails_rear(pairs: List[Tuple[Any, Any]], i: int = i) -> bool:
+                    rears = list(cur_rears)
+                    rears[i] = pairs
+                    return fails(cur_front, rears)
+
+                cur_rears[i] = self._shrink_pair_list(
+                    self._reshrinkables(cur_rears[i], rear_shrs[i]),
+                    original_post_front,
+                    fails_rear,
+                    started,
+                    max_attempts,
+                    f"rear{i}",
+                )
+
+            # Stage 3: the front list.
+            cur_front = self._shrink_pair_list(
+                self._reshrinkables(cur_front, front_shrs),
+                make,
+                lambda pairs: fails(pairs, cur_rears),
                 started,
                 max_attempts,
-                f"rear{i}",
+                "front",
             )
 
-        # Stage 3: the front list.
-        cur_front = self._shrink_pair_list(
-            front_shrs,
-            make,
-            lambda pairs: fails(pairs, cur_rears),
-            started,
-            max_attempts,
-            "front",
-        )
+            after = ([acts(cur_front)], [acts(r) for r in cur_rears])
+            if after == before or timed_out():
+                break
 
         initial_state = make()[0]
         return [initial_state, acts(cur_front)] + [acts(r) for r in cur_rears]

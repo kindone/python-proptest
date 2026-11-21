@@ -34,21 +34,21 @@ def is_free_threaded() -> bool:
     return not is_gil_enabled()
 
 
-def require_free_threaded(feature: str = "concurrent stateful testing") -> None:
+def require_free_threaded() -> None:
     """Raise :class:`ConcurrencyNotSupportedError` unless the GIL is disabled."""
     if is_free_threaded():
         return
+    version = sys.version.split()[0]
     if sysconfig.get_config_var("Py_GIL_DISABLED"):
-        reason = (
-            "this is a free-threaded build, but the GIL is currently enabled "
-            "(set PYTHON_GIL=0, or check for imported extension modules that "
-            "re-enable it)"
+        problem = (
+            f"the GIL is enabled on this free-threaded Python {version} "
+            "(try PYTHON_GIL=0, or check extension modules that re-enable it)"
         )
     else:
-        reason = "this interpreter is not a free-threaded build"
+        problem = f"Python {version} has a GIL (use 3.13t or later)"
     raise ConcurrencyNotSupportedError(
-        f"{feature} requires free-threaded Python (3.13t or later) with the GIL "
-        f"disabled, but {reason}: {sys.version.split()[0]}"
+        f"max_concurrency >= 2 needs free-threaded Python with the GIL disabled, "
+        f"but {problem}. Use max_concurrency=0 (or 1) for sequential testing."
     )
 
 
