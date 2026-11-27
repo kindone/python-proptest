@@ -6,7 +6,7 @@ Thank you for your interest in contributing to python-proptest! This document pr
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.10 or higher
 - Git
 - pip
 
@@ -265,7 +265,7 @@ class TestStringOperations:
 ## CI/CD and Publishing
 
 ### Automated Testing
-- **CI Pipeline**: Runs on every push and PR with Python 3.8-3.12
+- **CI Pipeline**: Runs on every push and PR with Python 3.10-3.12 (plus free-threaded 3.13t/3.14t)
 - **Test Frameworks**: Both `unittest` and `pytest` are supported
 - **Code Quality**: Automated linting, formatting, type checking, and security analysis
 

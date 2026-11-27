@@ -7,7 +7,7 @@ name = "python-proptest"
 version = "0.1.5"
 description = "python-proptest: A comprehensive Python property-based testing library with pytest and unittest integration"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [
     {name = "kindone", email = "jradoo@gmail.com"},
@@ -32,8 +32,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -47,8 +45,14 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
+# Minimal dependencies to run the test suite (used by the free-threaded CI job,
+# where heavier dev tools such as `safety` -> cryptography -> cffi do not build).
+test = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+]
 dev = [
-    "pytest>=7.0.0,<8.4.0",  # pytest 8.4+ dropped Python 3.8 support
+    "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "mypy>=1.0.0",
     "black>=22.0.0",
@@ -79,7 +83,7 @@ include = ["python_proptest*"]
 
 [tool.black]
 line-length = 88
-target-version = ['py38']
+target-version = ['py310']
 include = '\.pyi?$'
 extend-exclude = '''
 /(
@@ -101,7 +105,7 @@ multi_line_output = 3
 line_length = 88
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.10"
 warn_return_any = false
 warn_unused_configs = true
 disallow_untyped_defs = false
