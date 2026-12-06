@@ -15,11 +15,11 @@ This is useful for ensuring that:
 import math
 import unittest
 
-from python_proptest import Gen
+from python_proptest import Gen, for_all
 from python_proptest.core.shrinker import Shrinkable
 from python_proptest.core.shrinker.list import shrink_dict
 from python_proptest.core.stream import Stream
-from tests_api.support.profiles import RANDOM_SEEDS, SAMPLE_COUNTS, seeded_random
+from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS, SAMPLE_COUNTS, seeded_random
 
 
 def check_shrink_tree_domain(
@@ -313,32 +313,34 @@ class TestListShrinkTreeDomain(unittest.TestCase):
 class TestUniqueContainerShrinkTreeDomain(unittest.TestCase):
     """Test cardinality contracts for generated unique containers."""
 
-    def test_generated_sets_preserve_minimum_size_throughout_the_tree(self):
+    @for_all(
+        Gen.int(min_value=0, max_value=2**31 - 1),
+        num_runs=RUN_COUNTS["shrink_tree_domain"],
+    )
+    def test_generated_sets_preserve_minimum_size_throughout_the_tree(self, seed):
         generator = Gen.set(Gen.int(min_value=0, max_value=20), min_size=2, max_size=4)
-        rng = seeded_random(RANDOM_SEEDS["compatibility"])
+        check_shrink_tree_domain(
+            generator.generate(seeded_random(seed)),
+            lambda value: 2 <= len(value) <= 4,
+            "set size [2, 4]",
+        )
 
-        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
-            check_shrink_tree_domain(
-                generator.generate(rng),
-                lambda value: 2 <= len(value) <= 4,
-                "set size [2, 4]",
-            )
-
-    def test_generated_dictionaries_preserve_minimum_size_throughout_the_tree(self):
+    @for_all(
+        Gen.int(min_value=0, max_value=2**31 - 1),
+        num_runs=RUN_COUNTS["shrink_tree_domain"],
+    )
+    def test_generated_dictionaries_preserve_minimum_size_throughout_the_tree(self, seed):
         generator = Gen.dict(
             Gen.str(min_length=1, max_length=4),
             Gen.int(min_value=0, max_value=20),
             min_size=2,
             max_size=4,
         )
-        rng = seeded_random(RANDOM_SEEDS["compatibility"])
-
-        for _ in range(SAMPLE_COUNTS["shrink_domain_short_samples"]):
-            check_shrink_tree_domain(
-                generator.generate(rng),
-                lambda value: 2 <= len(value) <= 4,
-                "dictionary size [2, 4]",
-            )
+        check_shrink_tree_domain(
+            generator.generate(seeded_random(seed)),
+            lambda value: 2 <= len(value) <= 4,
+            "dictionary size [2, 4]",
+        )
 
     def test_dictionary_key_collisions_do_not_cross_the_minimum_size(self):
         colliding_key = Shrinkable("b", lambda: Stream.one(Shrinkable("a")))

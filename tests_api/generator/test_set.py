@@ -1,9 +1,8 @@
 """Tests for ``python_proptest.core.generator.set``."""
 
-import random
 import unittest
 
-from python_proptest import Gen, for_all
+from python_proptest import Gen, PropertyTestError, for_all, matrix, run_for_all
 from python_proptest.core.generator.base import GenerationError
 from tests_api.support.profiles import RUN_COUNTS
 
@@ -34,12 +33,14 @@ class TestSetGenerator(unittest.TestCase):
         self.assertGreaterEqual(len(value), 2)
         self.assertLessEqual(len(value), 4)
 
-    def test_set_rejects_impossible_distinct_size(self):
-        """A finite retry budget replaces undersized sets from constant generators."""
+    @matrix(required_size=[2, 3])
+    def test_set_rejects_impossible_distinct_size(self, required_size):
+        """A constant generator is rejected instead of weakening the size contract."""
 
-        generator = Gen.set(Gen.just(1), min_size=2, max_size=2)
-        with self.assertRaises(GenerationError):
-            generator.generate(random.Random(42))
+        generator = Gen.set(Gen.just(1), min_size=required_size, max_size=required_size)
+        with self.assertRaises(PropertyTestError) as context:
+            run_for_all(lambda _value: True, generator, num_runs=RUN_COUNTS["tiny"])
+        self.assertIsInstance(context.exception.__cause__, GenerationError)
 
 
 if __name__ == "__main__":

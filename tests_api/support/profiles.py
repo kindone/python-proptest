@@ -47,6 +47,7 @@ RUN_COUNTS = {
     "string_contract": 200,
     "generator_contract": 50,
     "generator_deep_contract": 200,
+    "shrink_tree_domain": 20,
     "generator_forced_value": 50,
     "documentation_contract": 200,
     "documentation_settings": 50,
