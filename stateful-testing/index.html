@@ -1,0 +1,1186 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Python Property-Based Testing Library">
+      
+      
+        <meta name="author" content="kindone">
+      
+      
+        <link rel="canonical" href="https://kindone.github.io/python-proptest/stateful-testing/">
+      
+      
+        <link rel="prev" href="../shrinking/">
+      
+      
+        <link rel="next" href="../unittest-integration/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Stateful Testing - python-proptest</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CSpline+Sans+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"Spline Sans Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="light-green">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#stateful-testing" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="python-proptest" class="md-header__button md-logo" aria-label="python-proptest" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            python-proptest
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Stateful Testing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/kindone/python-proptest" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    kindone/python-proptest
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="python-proptest" class="md-nav__button md-logo" aria-label="python-proptest" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    python-proptest
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/kindone/python-proptest" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    kindone/python-proptest
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decorators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decorators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../combinators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Combinators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shrinking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shrinking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stateful Testing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stateful Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#core-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Concepts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-a-stateful-property" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a Stateful Property
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shrinking-in-stateful-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shrinking in Stateful Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#concurrent-stateful-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrent Stateful Testing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Concurrent Stateful Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-deadlocks-and-hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts, deadlocks and hooks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproducing-and-shrinking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing and shrinking
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test Framework Integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Test Framework Integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../unittest-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unittest Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pytest-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pytest Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pytest-best-practices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pytest Best Practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#core-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Concepts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-a-stateful-property" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a Stateful Property
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shrinking-in-stateful-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shrinking in Stateful Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#concurrent-stateful-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrent Stateful Testing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Concurrent Stateful Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-deadlocks-and-hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts, deadlocks and hooks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproducing-and-shrinking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing and shrinking
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="stateful-testing">Stateful Testing<a class="headerlink" href="#stateful-testing" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Work in Progress</p>
+<p>Stateful testing feature is still in progress. It may be usable in some cases but may have bugs and behave unexpectedly.</p>
+</div>
+<p>Stateful testing involves defining a sequence of actions that can be applied to a system under test and verifying properties or invariants about the system's state after executing these sequences.</p>
+<p><code>python-proptest</code> lets you describe the system's initial state, generate random sequences of actions that mutate it, and check invariants along the way. When a sequence fails, it is shrunk to a minimal counterexample.</p>
+<h2 id="core-concepts">Core Concepts<a class="headerlink" href="#core-concepts" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Initial state</strong>: a generator (<code>Generator[S]</code>) that produces the system under test. It is generated once per run; the generated value is deep-copied before use so shrinking can restart from a clean copy (see <a href="#concurrent-stateful-testing">Concurrent Stateful Testing</a> for the exception).</li>
+<li><strong>Actions</strong> operate on the state:<ul>
+<li><code>SimpleAction(func, name=None)</code>: <code>func(state) -&gt; None</code>. Use it when you have no model.</li>
+<li><code>Action(func, name=None)</code>: <code>func(state, model) -&gt; None</code>. Updates both the real object and the model.</li>
+</ul>
+</li>
+<li><strong>Model</strong> (optional): a simplified representation of the expected state, supplied through <code>initial_model_gen</code>. Actions typically assert that the system agrees with the model.</li>
+<li><strong>Action generation</strong>, one of:<ul>
+<li><code>action_gen</code>: a single <code>Generator</code> of actions that ignores the current state. Combine several with <code>simpleActionGenOf(StateType, *gens)</code> or <code>actionGenOf(StateType, ModelType, *gens)</code> (both are thin wrappers around <code>Gen.one_of</code>).</li>
+<li><code>action_gen_factory</code>: a function <code>(state, model) -&gt; Generator</code> that picks the generator for the <em>next</em> action based on the <em>current</em> state (<code>model</code> is <code>None</code> without a model). This is the only mode that supports prefix-parameter shrinking.</li>
+</ul>
+</li>
+</ol>
+<p>Exactly one of <code>action_gen</code> or <code>action_gen_factory</code> must be given.</p>
+<h2 id="creating-a-stateful-property">Creating a Stateful Property<a class="headerlink" href="#creating-a-stateful-property" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><strong><code>simpleStatefulProperty(initial_gen, action_gen=None, ..., action_gen_factory=None)</code></strong>: no explicit model. Checks are made inside the <code>SimpleAction</code>s or in a <code>post_check</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">SimpleAction</span><span class="p">,</span> <span class="n">simpleActionGenOf</span><span class="p">,</span> <span class="n">simpleStatefulProperty</span>
+
+<span class="n">initial_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">([])</span>  <span class="c1"># the system under test: a list</span>
+
+<span class="n">add_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">int</span><span class="p">()</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">val</span><span class="p">:</span> <span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">arr</span><span class="p">:</span> <span class="n">arr</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">val</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"Add(</span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2">)"</span><span class="p">))</span>
+<span class="n">clear_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">arr</span><span class="p">:</span> <span class="n">arr</span><span class="o">.</span><span class="n">clear</span><span class="p">(),</span> <span class="s2">"Clear"</span><span class="p">))</span>
+
+<span class="n">prop</span> <span class="o">=</span> <span class="n">simpleStatefulProperty</span><span class="p">(</span>
+    <span class="n">initial_gen</span><span class="p">,</span>
+    <span class="n">simpleActionGenOf</span><span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="n">add_gen</span><span class="p">,</span> <span class="n">clear_gen</span><span class="p">),</span>
+    <span class="n">num_runs</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+    <span class="n">max_actions</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">prop</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong><code>statefulProperty(initial_gen, action_gen=None, ..., initial_model_gen=None, action_gen_factory=None)</code></strong>: maintains a model next to the system.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Action</span><span class="p">,</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">actionGenOf</span><span class="p">,</span> <span class="n">statefulProperty</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">add_action</span><span class="p">(</span><span class="n">val</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+        <span class="n">arr</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+        <span class="n">model</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">==</span> <span class="n">model</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">Action</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Add(</span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">pop_action</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">arr</span><span class="p">:</span>
+        <span class="n">arr</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="n">model</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">==</span> <span class="n">model</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span>
+
+<span class="n">add_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">int</span><span class="p">()</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">add_action</span><span class="p">)</span>
+<span class="n">pop_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">Action</span><span class="p">(</span><span class="n">pop_action</span><span class="p">,</span> <span class="s2">"Pop"</span><span class="p">))</span>
+
+<span class="n">prop</span> <span class="o">=</span> <span class="n">statefulProperty</span><span class="p">(</span>
+    <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">([]),</span>
+    <span class="n">actionGenOf</span><span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">add_gen</span><span class="p">,</span> <span class="n">pop_gen</span><span class="p">),</span>
+    <span class="n">initial_model_gen</span><span class="o">=</span><span class="n">Gen</span><span class="o">.</span><span class="n">lazy</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}),</span>
+    <span class="n">num_runs</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">prop</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>State-dependent actions</strong> with <code>action_gen_factory</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">SimpleAction</span><span class="p">,</span> <span class="n">simpleStatefulProperty</span>
+
+<span class="n">push_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">int</span><span class="p">()</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"Push(</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">)"</span><span class="p">))</span>
+<span class="n">pop_gen</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">pop</span><span class="p">(),</span> <span class="s2">"Pop"</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">action_factory</span><span class="p">(</span><span class="n">stack</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+    <span class="c1"># only allow Pop when there is something to pop</span>
+    <span class="k">return</span> <span class="n">push_gen</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">stack</span> <span class="k">else</span> <span class="n">Gen</span><span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="n">push_gen</span><span class="p">,</span> <span class="n">pop_gen</span><span class="p">)</span>
+
+<span class="n">simpleStatefulProperty</span><span class="p">(</span><span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">([]),</span> <span class="n">action_gen_factory</span><span class="o">=</span><span class="n">action_factory</span><span class="p">)</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+</code></pre></div>
+</li>
+</ul>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>Most options are keyword arguments of the factory functions (and of <code>StatefulProperty</code>), and many also have chainable setters:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>num_runs</code> (default 100)</td>
+<td>Number of action sequences to try</td>
+</tr>
+<tr>
+<td><code>max_actions</code> (default 100)</td>
+<td>Each sequence has between 1 and <code>max_actions</code> actions</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>Seed for reproducible runs (<code>int</code> or <code>str</code>)</td>
+</tr>
+<tr>
+<td><code>post_check</code> / <code>set_post_check(fn)</code></td>
+<td>Called after all actions (and worker threads) finish, as <code>fn(state)</code> or <code>fn(state, model)</code> depending on how many positional parameters it declares; raise to fail</td>
+</tr>
+<tr>
+<td><code>setOnStartup(fn)</code> / <code>setOnCleanup(fn)</code></td>
+<td>Callbacks before / after each sequence (cleanup also runs after a failure)</td>
+</tr>
+<tr>
+<td><code>shrink_max_retries</code> / <code>set_shrink_max_retries(n)</code></td>
+<td>Retry each shrink candidate <code>n</code> extra times (for flaky properties)</td>
+</tr>
+<tr>
+<td><code>shrink_timeout_ms</code> / <code>set_shrink_timeout_ms(ms)</code></td>
+<td>Cap total shrinking time</td>
+</tr>
+<tr>
+<td><code>shrink_retry_timeout_ms</code> / <code>set_shrink_retry_timeout_ms(ms)</code></td>
+<td>Cap retry time per shrink candidate</td>
+</tr>
+<tr>
+<td><code>output_stream</code> / <code>error_stream</code></td>
+<td>Objects with <code>write(str)</code> that receive runner output</td>
+</tr>
+<tr>
+<td><code>on_reproduction_stats</code></td>
+<td>Receives <code>{"num_reproduced", "total_runs", "elapsed_sec", "args_as_string"}</code> per shrink candidate</td>
+</tr>
+<tr>
+<td><code>max_concurrency</code>, <code>concurrency_timeout_ms</code>, <code>on_action_start</code>, <code>on_action_end</code></td>
+<td>See <a href="#concurrent-stateful-testing">Concurrent Stateful Testing</a></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">SimpleAction</span><span class="p">,</span> <span class="n">simpleStatefulProperty</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check_not_empty</span><span class="p">(</span><span class="n">counter</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">counter</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"expected at least one increment"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_configured_stateful_property</span><span class="p">():</span>
+    <span class="n">increment</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"Increment"</span><span class="p">))</span>
+    <span class="n">prop</span> <span class="o">=</span> <span class="n">simpleStatefulProperty</span><span class="p">(</span>
+        <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">([]),</span>
+        <span class="n">increment</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+        <span class="n">num_runs</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+        <span class="n">max_actions</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+        <span class="n">post_check</span><span class="o">=</span><span class="n">check_not_empty</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">prop</span><span class="o">.</span><span class="n">set_shrink_max_retries</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">set_shrink_timeout_ms</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+    <span class="n">prop</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+
+<span class="n">test_configured_stateful_property</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="shrinking-in-stateful-testing">Shrinking in Stateful Testing<a class="headerlink" href="#shrinking-in-stateful-testing" title="Permanent link">&para;</a></h2>
+<p>A failure is an exception raised by an action, by <code>post_check</code>, or by an assertion. <code>python-proptest</code> then raises a <code>PropertyTestError</code> whose <code>minimal_inputs</code> is <code>[initial_state, actions]</code> for the smallest failing case it found, by:</p>
+<ol>
+<li><strong>Sequence shrinking</strong>: dropping actions and simplifying their parameters.</li>
+<li><strong>Initial-state shrinking</strong>: trying simpler initial states.</li>
+<li><strong>Prefix-parameter shrinking</strong> (only with <code>action_gen_factory</code>): re-generating each earlier action against the state it actually ran on, so shrunk parameters stay valid.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">PropertyTestError</span><span class="p">,</span> <span class="n">SimpleAction</span><span class="p">,</span> <span class="n">simpleStatefulProperty</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">must_not_go_negative</span><span class="p">(</span><span class="n">counter</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">counter</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span><span class="s2">"counter went negative"</span><span class="p">)</span>
+
+<span class="n">inc</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="s2">"Inc"</span><span class="p">))</span>
+<span class="n">dec</span> <span class="o">=</span> <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span> <span class="s2">"Dec"</span><span class="p">))</span>
+
+<span class="n">prop</span> <span class="o">=</span> <span class="n">simpleStatefulProperty</span><span class="p">(</span>
+    <span class="n">Gen</span><span class="o">.</span><span class="n">lazy</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+    <span class="n">Gen</span><span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="n">inc</span><span class="p">,</span> <span class="n">dec</span><span class="p">),</span>
+    <span class="n">num_runs</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+    <span class="n">post_check</span><span class="o">=</span><span class="n">must_not_go_negative</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">prop</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+<span class="k">except</span> <span class="n">PropertyTestError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">minimal_inputs</span><span class="p">)</span>  <span class="c1"># [[0], [Dec]]</span>
+</code></pre></div>
+<h2 id="concurrent-stateful-testing">Concurrent Stateful Testing<a class="headerlink" href="#concurrent-stateful-testing" title="Permanent link">&para;</a></h2>
+<p>With <code>max_concurrency=n</code> (n &gt; 1) a run has two parts:</p>
+<ol>
+<li>a sequential <strong>front</strong> action list, run on the calling thread, and</li>
+<li><code>n</code> <strong>rear</strong> action lists, each run on its own thread against the <strong>same</strong> state and model, started together by a barrier.</li>
+</ol>
+<p>After all threads have joined, <code>post_check</code> runs. Any exception raised by an action on any thread fails the run. This mirrors the concurrency model of <a href="https://github.com/kindone/cppproptest2">cppproptest2</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">python_proptest</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gen</span><span class="p">,</span> <span class="n">SimpleAction</span><span class="p">,</span> <span class="n">simpleStatefulProperty</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Counter</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">expected</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">increment_unsafe</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">expected</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">=</span> <span class="n">value</span> <span class="o">+</span> <span class="mi">1</span>          <span class="c1"># lost update when threads interleave</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">n</span> <span class="o">==</span> <span class="n">c</span><span class="o">.</span><span class="n">expected</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"lost update: </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">n</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">expected</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">increment</span> <span class="o">=</span> <span class="n">SimpleAction</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">increment_unsafe</span><span class="p">(),</span> <span class="s2">"Increment"</span><span class="p">)</span>
+
+<span class="n">prop</span> <span class="o">=</span> <span class="n">simpleStatefulProperty</span><span class="p">(</span>
+    <span class="n">Gen</span><span class="o">.</span><span class="n">lazy</span><span class="p">(</span><span class="n">Counter</span><span class="p">),</span>               <span class="c1"># a *new* Counter per run / shrink candidate</span>
+    <span class="n">Gen</span><span class="o">.</span><span class="n">just</span><span class="p">(</span><span class="n">increment</span><span class="p">),</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">post_check</span><span class="o">=</span><span class="n">check</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">prop</span><span class="o">.</span><span class="n">go</span><span class="p">()</span>
+</code></pre></div>
+<h3 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Free-threaded Python only.</strong> <code>max_concurrency &gt; 1</code> requires a free-threaded build (3.13t or later) with the GIL disabled. Otherwise <code>ConcurrencyNotSupportedError</code> is raised, both when configuring the property and at the start of <code>go()</code> (the GIL can be re-enabled by importing an extension module that doesn't support free threading). <code>max_concurrency</code> of <code>0</code> or <code>1</code> is always sequential. Use <code>python_proptest.is_free_threaded()</code> to check.</li>
+<li><strong>State must be created fresh per call.</strong> As in cppproptest2, the initial state is rebuilt by replaying the generator from a saved RNG state for every rear simulation and shrink candidate, instead of being copied. Use a generator that builds a new object each time (<code>Gen.lazy(Counter)</code>); this lets state hold locks and other non-copyable resources. A generator that returns one shared instance (<code>Gen.just(obj)</code>) is deep-copied when possible; if it cannot be deep-copied, the shared instance is reused and will accumulate changes across runs. The generator must be deterministic for a given RNG.</li>
+<li><strong>Actions and the model are shared across threads.</strong> The model is accessed concurrently too, so put model checks in <code>post_check</code> rather than synchronizing them in actions. Generation always happens on the calling thread.</li>
+</ul>
+<h3 id="timeouts-deadlocks-and-hooks">Timeouts, deadlocks and hooks<a class="headerlink" href="#timeouts-deadlocks-and-hooks" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>concurrency_timeout_ms</code> / <code>set_concurrency_timeout_ms(ms)</code>: fail the run if the worker threads are still running after <code>ms</code> milliseconds. A <code>ConcurrencyTimeoutError</code> is raised listing each stuck worker's current action and stack, so a deadlock is reported (and shrunk) instead of hanging the test run. Python cannot kill threads, so stuck workers are left running as daemon threads. The default is no timeout, and the front list on the calling thread is not covered by it.</li>
+<li><code>on_action_start(state, model)</code> / <code>on_action_end(state, model)</code> (and <code>set_on_action_start</code> / <code>set_on_action_end</code>): called around every action, on the thread running it, so they must be thread-safe when <code>max_concurrency &gt; 1</code>. Setting a hook, like <code>post_check</code>, makes <code>go()</code> use this execution path even with <code>max_concurrency</code> of <code>0</code> or <code>1</code>.</li>
+</ul>
+<h3 id="reproducing-and-shrinking">Reproducing and shrinking<a class="headerlink" href="#reproducing-and-shrinking" title="Permanent link">&para;</a></h3>
+<p>A seed fixes the generated action lists but <strong>not</strong> the thread interleaving, so a failure may not reproduce on every run. To cope with this, every shrink candidate is run 10 times and counts as failing if any run fails (set <code>shrink_max_retries</code> to use <code>shrink_max_retries + 1</code> runs instead). Shrinking proceeds in this order, and the initial state itself is not shrunk:</p>
+<ol>
+<li>drop rear threads (all of them first, then one at a time),</li>
+<li>shrink each rear list (sequence pruning, element-wise, and prefix parameters),</li>
+<li>shrink the front list.</li>
+</ol>
+<p>The failure report lists the interleaving observed in the failing run (<code>front -&gt; thr0 Inc start -&gt; thr1 Inc start -&gt; ...</code>), and <code>PropertyTestError.minimal_inputs</code> is <code>[state, front, rear0, rear1, ...]</code>.</p>
+<p>Stateful testing is particularly powerful for testing systems with complex state transitions, concurrent operations, or systems where the order of operations matters. It helps uncover race conditions, state inconsistencies, and other subtle bugs that are difficult to find with traditional unit tests.</p>
+
+
+
+
+
+
+
+  
+    
+  
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 13:55:43 UTC">December 6, 2026</span>
+  </span>
+
+    
+    
+    
+    
+  </aside>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tracking", "navigation.tabs.sticky", "navigation.indexes", "navigation.path", "toc.follow", "navigation.top", "search.highlight", "search.suggest", "navigation.expand"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
