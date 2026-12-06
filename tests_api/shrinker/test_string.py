@@ -3,11 +3,26 @@
 import unittest
 
 from python_proptest import Gen, PropertyTestError, run_for_all
+from python_proptest.core.shrinker.string import shrink_string
 from tests_api.support.profiles import RUN_COUNTS
 
 
 class TestStringShrinking(unittest.TestCase):
     """Verify string shrinking finds minimal failing cases."""
+
+    def test_public_string_shrinker_preserves_minimum_length(self):
+        """Every suffix shrink stays inside the helper's declared length domain."""
+
+        cases = ((0, 0), (1, 1), (2, 2), (2, 5), (3, 2), (8, 3))
+        for min_length, excess_length in cases:
+            with self.subTest(min_length=min_length, excess_length=excess_length):
+                root = shrink_string("x" * (min_length + excess_length), min_length)
+                pending = [root]
+                while pending:
+                    current = pending.pop()
+                    self.assertGreaterEqual(len(current.value), min_length)
+                    self.assertLessEqual(len(current.value), len(root.value))
+                    pending.extend(current.shrinks().to_list())
 
     def test_string_shrinks_to_minimal_length(self):
         """String properties shrink to minimal failing length."""

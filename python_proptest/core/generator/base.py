@@ -11,6 +11,10 @@ T = TypeVar("T")
 U = TypeVar("U")
 
 
+class GenerationError(ValueError):
+    """Raised when a generator cannot construct a value in its declared domain."""
+
+
 class WeightedValue(Generic[T]):
     """Represents a value with an associated weight for weighted selection."""
 

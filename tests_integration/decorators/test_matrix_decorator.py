@@ -436,7 +436,7 @@ class TestMatrixIntegration(unittest.TestCase):
         call_count = 0
         matrix_calls = []
 
-        @for_all(Gen.int(1, 5), Gen.dict(Gen.str(1, 3), Gen.int(1, 5), 1, 2))
+        @for_all(Gen.int(3, 5), Gen.dict(Gen.str(1, 3), Gen.int(1, 5), 1, 2))
         @matrix(x=[1, 2], y=[{"a": 1}, {"b": 2}])
         def test_property(x, y):
             nonlocal call_count

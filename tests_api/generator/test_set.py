@@ -1,8 +1,10 @@
 """Tests for ``python_proptest.core.generator.set``."""
 
+import random
 import unittest
 
 from python_proptest import Gen, for_all
+from python_proptest.core.generator.base import GenerationError
 from tests_api.support.profiles import RUN_COUNTS
 
 
@@ -31,6 +33,13 @@ class TestSetGenerator(unittest.TestCase):
         self.assertIsInstance(value, set)
         self.assertGreaterEqual(len(value), 2)
         self.assertLessEqual(len(value), 4)
+
+    def test_set_rejects_impossible_distinct_size(self):
+        """A finite retry budget replaces undersized sets from constant generators."""
+
+        generator = Gen.set(Gen.just(1), min_size=2, max_size=2)
+        with self.assertRaises(GenerationError):
+            generator.generate(random.Random(42))
 
 
 if __name__ == "__main__":

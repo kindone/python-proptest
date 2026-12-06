@@ -1,8 +1,10 @@
 """Tests for ``python_proptest.core.generator.dict``."""
 
+import random
 import unittest
 
 from python_proptest import Gen, PropertyTestError, for_all, run_for_all
+from python_proptest.core.generator.base import GenerationError
 from tests_api.support.profiles import RUN_COUNTS
 
 
@@ -45,6 +47,13 @@ class TestDictGenerator(unittest.TestCase):
             run_for_all(lambda value: False, generator, num_runs=RUN_COUNTS["tiny"])
 
         self.assertEqual(ctx.exception.minimal_inputs[0], {})
+
+    def test_dict_rejects_impossible_distinct_key_count(self):
+        """A constant key generator cannot satisfy a larger dictionary minimum."""
+
+        generator = Gen.dict(Gen.just("same"), Gen.just(1), min_size=2, max_size=2)
+        with self.assertRaises(GenerationError):
+            generator.generate(random.Random(42))
 
 
 if __name__ == "__main__":

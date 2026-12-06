@@ -55,19 +55,21 @@ def shrink_string(
         if str_size <= min_length + 1:
             return Stream.empty()
 
-        # shrinkIntegral(str_size - (min_length + 1))
-        front_size_shrinkable = shrink_integral(
-            str_size - (min_length + 1),
+        # The rear branch already reaches the minimum-length prefix. Explore
+        # smaller front removals from this node without ever crossing the
+        # declared minimum length.
+        max_drop = str_size - min_length
+        front_removal_shrinkable = shrink_integral(
+            max_drop - 1,
             min_value=0,
-            max_value=str_size - (min_length + 1),
+            max_value=max_drop - 1,
         )
 
-        def create_suffix(front_offset: int) -> str:
-            start = min_length + 1 + front_offset
-            end = str_size
-            return str_val[start:end]
+        def create_suffix(drop_offset: int) -> str:
+            drop = 1 + drop_offset
+            return str_val[drop:]
 
-        return front_size_shrinkable.map(create_suffix).shrinks()
+        return front_removal_shrinkable.map(create_suffix).shrinks()
 
     return shrink_rear.concat(shrink_front)
 

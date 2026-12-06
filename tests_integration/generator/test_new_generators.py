@@ -41,10 +41,8 @@ class TestSetGenerator(unittest.TestCase):
         shrinks_list = shrinkable.shrinks().to_list()
         assert len(shrinks_list) > 0
 
-        # Should have empty set as shrink if size > 0
-        if len(shrinkable.value) > 0:
-            empty_shrink = next((s for s in shrinks_list if len(s.value) == 0), None)
-            assert empty_shrink is not None
+        # Membership shrinking must respect the generator's public minimum.
+        assert all(len(shrink.value) >= 1 for shrink in shrinks_list)
 
     def test_set_generator_unique_elements(self):
         """Test that set generator produces unique elements."""

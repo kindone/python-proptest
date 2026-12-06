@@ -421,4 +421,6 @@ def shrink_dict(
             result[key] = value
         return result
 
-    return array_shrinkable.map(pairs_to_dict)
+    return array_shrinkable.map(pairs_to_dict).filter(
+        lambda value: len(value) >= min_size
+    )
