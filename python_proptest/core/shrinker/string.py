@@ -52,24 +52,28 @@ def shrink_string(
     def shrink_front(parent: Shrinkable[str]) -> Stream[Shrinkable[str]]:
         str_val = parent.value
         str_size = len(str_val)
-        if str_size <= min_length + 1:
+        if str_size <= min_length:
             return Stream.empty()
 
-        # The rear branch already reaches the minimum-length prefix. Explore
-        # smaller front removals from this node without ever crossing the
-        # declared minimum length.
-        max_drop = str_size - min_length
-        front_removal_shrinkable = shrink_integral(
-            max_drop - 1,
+        # Suffixes: keep the last ``min_length + kept_extra`` characters,
+        # dropping from the front. ``kept_extra`` shrinks toward 0, so every
+        # candidate is strictly shorter than its parent and never below
+        # min_length. Shrinking the KEPT count (rather than the DROP count)
+        # is what makes substrings such as "bcd" of ("abcd", 3) reachable;
+        # the previous drop-count form bailed out whenever
+        # ``str_size <= min_length + 1`` and so could never drop the single
+        # leading character.
+        kept_shrinkable = shrink_integral(
+            str_size - min_length,
             min_value=0,
-            max_value=max_drop - 1,
+            max_value=str_size - min_length,
         )
 
-        def create_suffix(drop_offset: int) -> str:
-            drop = 1 + drop_offset
-            return str_val[drop:]
+        def create_suffix(kept_extra: int) -> str:
+            length = min_length + kept_extra
+            return str_val[str_size - length :]
 
-        return front_removal_shrinkable.map(create_suffix).shrinks()
+        return kept_shrinkable.map(create_suffix).shrinks()
 
     return shrink_rear.concat(shrink_front)
 

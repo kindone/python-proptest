@@ -247,11 +247,13 @@ class TestElementWiseShrinking(unittest.TestCase):
         shr = Shrinkable([elem1, elem2])
         result = shrink_element_wise(shr, 0, 0)
         result_list = result.to_list()
-        assert len(result_list) == 2
+        # Bulk element-wise shrinking (matching cppproptest/jsproptest) advances
+        # every element in the chunk simultaneously (lockstep), so the single
+        # candidate shrinks both elements at once. This is what makes all-minimal
+        # combinations like [0, 0] reachable from [n, m].
+        assert len(result_list) == 1
         assert result_list[0].value[0].value == 3
-        assert result_list[0].value[1].value == 7
-        assert result_list[1].value[0].value == 5
-        assert result_list[1].value[1].value == 6
+        assert result_list[0].value[1].value == 6
 
 
 class TestMembershipWiseShrinking(unittest.TestCase):

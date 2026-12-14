@@ -45,15 +45,68 @@ def shrink_element_wise(
     if length / num_splits < 1 or offset >= num_splits:
         return Stream.empty()
 
+    # Faithful port of cppproptest/jsproptest shrinkBulk: a *recursive* stream
+    # that advances every element in the chunk by one shrink step at a time and
+    # attaches a continuation so the produced candidate can itself be shrunk
+    # further.  The previous implementation returned a flat, one-step-per-element
+    # list whose candidates were dead ends, so element values never chained and
+    # all-zeros (e.g. [0, 0] from [2, 2]) was unreachable.
+    def gen_stream(
+        ancestor: Shrinkable[List[Shrinkable[T]]],
+        power: int,
+        offset: int,
+        parent: Shrinkable[List[Shrinkable[T]]],
+        from_pos: int,
+        to_pos: int,
+        elem_streams: List[Stream[Shrinkable[T]]],
+    ) -> Stream[Shrinkable[List[Shrinkable[T]]]]:
+        size = to_pos - from_pos
+        if size == 0:
+            return Stream.empty()
+        if len(elem_streams) != size:
+            raise ValueError(
+                f"element streams size error {len(elem_streams)} != {size}"
+            )
+
+        new_elem_streams: List[Stream[Shrinkable[T]]] = []
+        new_array = parent.value.copy()
+        ancestor_array = ancestor.value
+        nothing_to_do = True
+
+        for i in range(size):
+            if elem_streams[i].is_empty():
+                # This element is exhausted: snap it back to the ancestor value
+                # (as a leaf) while other elements keep shrinking.
+                new_array[i + from_pos] = Shrinkable(ancestor_array[i + from_pos].value)
+                new_elem_streams.append(Stream.empty())
+            else:
+                new_array[i + from_pos] = elem_streams[i].head()
+                new_elem_streams.append(elem_streams[i].tail())
+                nothing_to_do = False
+
+        if nothing_to_do:
+            return Stream.empty()
+
+        new_shr = Shrinkable(new_array)
+        new_shr = new_shr.with_shrinks(
+            lambda ns=new_shr: shrink_bulk(ns, power, offset)
+        )
+        return Stream(
+            new_shr,
+            lambda: gen_stream(
+                ancestor, power, offset, new_shr, from_pos, to_pos, new_elem_streams
+            ),
+        )
+
     def shrink_bulk(
         ancestor: Shrinkable[List[Shrinkable[T]]], power: int, offset: int
-    ) -> List[Shrinkable[List[Shrinkable[T]]]]:
+    ) -> Stream[Shrinkable[List[Shrinkable[T]]]]:
         """Helper function to shrink elements within a specific chunk of the array."""
         parent_size = len(ancestor.value)
         num_splits = 2**power
 
         if parent_size / num_splits < 1:
-            return []
+            return Stream.empty()
 
         if offset >= num_splits:
             raise ValueError("offset should not reach num_splits")
@@ -75,18 +128,13 @@ def shrink_element_wise(
                 nothing_to_do = False
 
         if nothing_to_do:
-            return []
+            return Stream.empty()
 
-        results = []
-        for i, elem_stream in enumerate(elem_streams):
-            for shrink in elem_stream.to_list():
-                new_array = parent_arr.copy()
-                new_array[from_pos + i] = shrink
-                results.append(Shrinkable(new_array))
+        return gen_stream(
+            ancestor, power, offset, ancestor, from_pos, to_pos, elem_streams
+        )
 
-        return results
-
-    return Stream.many(shrink_bulk(shrinkable_elems_shr, power, offset))
+    return shrink_bulk(shrinkable_elems_shr, power, offset)
 
 
 def shrink_array_length(

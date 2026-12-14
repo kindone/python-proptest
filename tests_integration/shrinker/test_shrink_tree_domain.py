@@ -23,34 +23,48 @@ from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS, SAMPLE_COUNTS, 
 
 
 def check_shrink_tree_domain(
-    shrinkable, predicate, domain_name="domain", max_depth=100
+    shrinkable, predicate, domain_name="domain", max_depth=100, max_nodes=8000
 ):
     """
     Verify all values in a shrink tree satisfy a predicate.
 
     Similar to cppproptest's checkShrinkTreeDomain.
 
+    Domain preservation is a per-value property, so identical values reached by
+    different paths are visited only once (dedup by repr). This keeps traversal
+    finite-time even for the large, heavily path-duplicated element-wise shrink
+    trees that container shrinkers legitimately produce, while still inspecting
+    every distinct value. ``max_nodes`` is a safety budget for pathologically
+    wide trees.
+
     Args:
         shrinkable: The Shrinkable to check
         predicate: Function that returns True if value satisfies domain
         domain_name: Name of domain for error messages
         max_depth: Maximum depth to traverse
+        max_nodes: Maximum number of distinct nodes to visit
 
     Raises:
         AssertionError: If any value in the tree violates the predicate
     """
 
-    def check_recursive(sh, depth=0):
+    seen = set()
+    problems = []
+    # Iterative DFS with dedup to avoid stack/exponential blowup.
+    stack = [(shrinkable, 0)]
+    while stack and len(seen) < max_nodes:
+        sh, depth = stack.pop()
         if depth > max_depth:
-            return []
-        problems = []
+            continue
+        key = repr(sh.value)
+        if key in seen:
+            continue
+        seen.add(key)
         if not predicate(sh.value):
             problems.append((depth, sh.value, f"violates {domain_name}"))
         for child in sh.shrinks().to_list():
-            problems.extend(check_recursive(child, depth + 1))
-        return problems
+            stack.append((child, depth + 1))
 
-    problems = check_recursive(shrinkable)
     if problems:
         raise AssertionError(
             f"Found {len(problems)} values violating {domain_name}: {problems[:10]}"

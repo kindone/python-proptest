@@ -264,15 +264,25 @@ class TestStringShrinkTreeExpectations(unittest.TestCase):
         shrinkable = shrink_string("abc", min_length=0)
         actual_tree = serialize_shrink_tree(shrinkable, max_depth=2)
 
-        # Expected structure from cppproptest
+        # Expected structure from cppproptest. Both the rear (prefix) path and
+        # the front-drop (suffix) path reach "", so "" appears twice at the root
+        # (a harmless duplicate the greedy runner dedups); "a" and "ab" each also
+        # offer their own "" via the suffix path.
         expected_tree = {
             "value": "abc",
             "shrinks": [
                 {"value": "", "shrinks": []},
-                {"value": "a", "shrinks": []},
-                {"value": "ab", "shrinks": [{"value": "b", "shrinks": []}]},
-                {"value": "bc", "shrinks": []},
+                {"value": "a", "shrinks": [{"value": "", "shrinks": []}]},
+                {
+                    "value": "ab",
+                    "shrinks": [
+                        {"value": "", "shrinks": []},
+                        {"value": "b", "shrinks": []},
+                    ],
+                },
+                {"value": "", "shrinks": []},
                 {"value": "c", "shrinks": []},
+                {"value": "bc", "shrinks": []},
             ],
         }
 
@@ -294,9 +304,9 @@ class TestStringShrinkTreeExpectations(unittest.TestCase):
             (s for s in actual_tree["shrinks"] if s["value"] == "ab"), None
         )
         self.assertIsNotNone(ab_shrink, "Should have 'ab' shrink")
-        self.assertEqual(len(ab_shrink["shrinks"]), 1, "'ab' should have 1 child")
+        ab_child_values = {s["value"] for s in ab_shrink["shrinks"]}
         self.assertEqual(
-            ab_shrink["shrinks"][0]["value"], "b", "'ab' should shrink to 'b'"
+            ab_child_values, {"", "b"}, "'ab' should shrink to '' and 'b'"
         )
 
     def test_string_shrink_tree_serialization_consistency(self):
