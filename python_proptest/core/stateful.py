@@ -107,6 +107,7 @@ class StatefulProperty(Generic[S, A]):
         concurrency_timeout_ms: Optional[int] = None,
         on_action_start: Optional[Callable[[Any, Any], None]] = None,
         on_action_end: Optional[Callable[[Any, Any], None]] = None,
+        max_duration_ms: Optional[int] = None,
     ):
         if action_gen is None and action_gen_factory is None:
             raise ValueError("Supply either action_gen or action_gen_factory")
@@ -118,7 +119,9 @@ class StatefulProperty(Generic[S, A]):
         self.action_gen_factory = action_gen_factory
         self.initial_model_gen = initial_model_gen
         self.max_actions = max_actions
-        self.num_runs = num_runs
+        self.num_runs = self._validate_non_negative_int(num_runs, "num_runs")
+        self._run_until_timeout = self.num_runs == 0
+        self.max_duration_ms = self._validate_timeout_ms(max_duration_ms)
         self.seed = seed
         self.shrink_max_retries = self._validate_non_negative_int(
             shrink_max_retries, "shrink_max_retries"
@@ -223,6 +226,33 @@ class StatefulProperty(Generic[S, A]):
         """Set a cleanup callback."""
         self._cleanup_callbacks.append(callback)
         return self
+
+    def set_num_runs(self, num_runs: int) -> "StatefulProperty[S, A]":
+        """Set action-sequence runs; ``0`` runs until a positive duration expires."""
+        self.num_runs = self._validate_non_negative_int(num_runs, "num_runs")
+        self._run_until_timeout = self.num_runs == 0
+        return self
+
+    def set_run_until_timeout(self) -> "StatefulProperty[S, A]":
+        """Run action sequences until the configured positive duration expires."""
+        self._run_until_timeout = True
+        return self
+
+    def set_max_duration_ms(
+        self, max_duration_ms: Optional[int]
+    ) -> "StatefulProperty[S, A]":
+        """Set the wall-clock budget for starting generated action sequences."""
+        self.max_duration_ms = self._validate_timeout_ms(max_duration_ms)
+        return self
+
+    def _validate_run_until_timeout(self) -> None:
+        if self._run_until_timeout and (
+            self.max_duration_ms is None or self.max_duration_ms <= 0
+        ):
+            raise ValueError(
+                "set_num_runs(0) / set_run_until_timeout requires a positive "
+                "max_duration_ms"
+            )
 
     def set_max_concurrency(self, max_concurrency: int) -> "StatefulProperty[S, A]":
         """Set the number of rear worker threads (0 or 1 means sequential).
@@ -329,6 +359,7 @@ class StatefulProperty(Generic[S, A]):
 
     def go(self) -> None:
         """Run the stateful property test."""
+        self._validate_run_until_timeout()
         if (
             self.max_concurrency > 1
             or self.post_check is not None
@@ -337,7 +368,11 @@ class StatefulProperty(Generic[S, A]):
         ):
             self._go_concurrent()
             return
-        for run in range(self.num_runs):
+        started_at = time.monotonic()
+        run = 0
+        while self._run_until_timeout or run < self.num_runs:
+            if self._has_exceeded_timeout(started_at, self.max_duration_ms):
+                break
             initial_state_shrinkable: Optional[Shrinkable[S]] = None
             model_shrinkable: Optional[Shrinkable[A]] = None
             # bookmarked_action_shrs: List[Shrinkable[Tuple[rng_state, action_value]]]
@@ -450,6 +485,7 @@ class StatefulProperty(Generic[S, A]):
                 if cleanup_exception is not None:
                     # Cleanup exceptions are ignored - they shouldn't fail the test
                     pass
+            run += 1
 
     def _run_actions(
         self,
@@ -898,7 +934,11 @@ class StatefulProperty(Generic[S, A]):
             # The GIL may have been re-enabled since configuration.
             require_free_threaded()
 
-        for run in range(self.num_runs):
+        started_at = time.monotonic()
+        run = 0
+        while self._run_until_timeout or run < self.num_runs:
+            if self._has_exceeded_timeout(started_at, self.max_duration_ms):
+                break
             make: Optional[Callable[[], Tuple[Any, Any]]] = None
             front_shrs: List[Shrinkable[Any]] = []
             rear_shrs: List[List[Shrinkable[Any]]] = []
@@ -987,6 +1027,7 @@ class StatefulProperty(Generic[S, A]):
                     failing_inputs=failing_inputs,
                     minimal_inputs=minimal_inputs,
                 )
+            run += 1
 
     def _shrink_pair_list(
         self,
@@ -1260,6 +1301,7 @@ def statefulProperty(
     concurrency_timeout_ms: Optional[int] = None,
     on_action_start: Optional[Callable[[Any, Any], None]] = None,
     on_action_end: Optional[Callable[[Any, Any], None]] = None,
+    max_duration_ms: Optional[int] = None,
 ) -> StatefulProperty[S, A]:
     """Create a stateful property for testing.
 
@@ -1293,6 +1335,7 @@ def statefulProperty(
         concurrency_timeout_ms=concurrency_timeout_ms,
         on_action_start=on_action_start,
         on_action_end=on_action_end,
+        max_duration_ms=max_duration_ms,
     )
 
 
@@ -1316,6 +1359,7 @@ def simpleStatefulProperty(
     concurrency_timeout_ms: Optional[int] = None,
     on_action_start: Optional[Callable[[Any, Any], None]] = None,
     on_action_end: Optional[Callable[[Any, Any], None]] = None,
+    max_duration_ms: Optional[int] = None,
 ) -> StatefulProperty[S, A]:
     """Create a simple stateful property for testing without a model.
 
@@ -1349,4 +1393,5 @@ def simpleStatefulProperty(
         concurrency_timeout_ms=concurrency_timeout_ms,
         on_action_start=on_action_start,
         on_action_end=on_action_end,
+        max_duration_ms=max_duration_ms,
     )

@@ -123,6 +123,44 @@ class TestStatefulProperty(unittest.TestCase):
             callback.call_count, RUN_COUNTS["decorator_lifecycle_settings"]
         )
 
+    def test_zero_run_mode_requires_duration_and_restores_finite_execution(self):
+        """Stateful zero runs are duration-bounded and negative runs are rejected."""
+        callback = Mock()
+        prop = StatefulProperty(
+            Gen.just(0),
+            Gen.just(SimpleAction(lambda _state: None)),
+            max_actions=1,
+        )
+        prop.setOnStartup(callback)
+
+        with self.assertRaisesRegex(ValueError, "positive max_duration_ms"):
+            prop.set_run_until_timeout().go()
+        with self.assertRaises(ValueError):
+            prop.set_num_runs(-1)
+
+        prop.set_num_runs(0).set_max_duration_ms(20).go()
+        self.assertGreater(callback.call_count, 0)
+
+        callback.reset_mock()
+        prop.set_num_runs(1).go()
+        callback.assert_called_once()
+
+    def test_zero_runs_duration_applies_to_concurrent_stateful_execution(self):
+        """The concurrent path applies the same duration-bound contract."""
+        callback = Mock()
+        prop = simpleStatefulProperty(
+            Gen.just(0),
+            Gen.just(SimpleAction(lambda _state: None)),
+            max_actions=1,
+            num_runs=0,
+            max_duration_ms=20,
+            post_check=lambda _state: None,
+        )
+        prop.setOnStartup(callback)
+        prop.go()
+
+        self.assertGreater(callback.call_count, 0)
+
     def test_cleanup_callbacks_on_failure(self):
         """Cleanup callbacks execute even when actions fail."""
 

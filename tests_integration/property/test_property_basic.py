@@ -192,17 +192,39 @@ class TestPropertyBasic(unittest.TestCase):
         )
         assert result is True
 
-    def test_property_with_zero_runs(self):
-        """Test property with zero runs (edge case)."""
+    def test_zero_run_mode_requires_duration_and_restores_finite_execution(self):
+        """Zero runs use the duration budget rather than skipping generated cases."""
+
+        runs = []
 
         def property_func(x):
+            runs.append(x)
             return True
 
-        # This should still work with zero runs
+        with self.assertRaisesRegex(ValueError, "positive max_duration_ms"):
+            run_for_all(property_func, Gen.int(), num_runs=0)
+        with self.assertRaises(ValueError):
+            Property(property_func).set_num_runs(-1)
+
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=0
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=0,
+            max_duration_ms=20,
         )
-        assert result is True
+        self.assertTrue(result)
+        self.assertGreater(len(runs), 0)
+
+        runs.clear()
+        result = (
+            Property(property_func)
+            .set_run_until_timeout()
+            .set_max_duration_ms(20)
+            .set_num_runs(1)
+            .for_all(Gen.int())
+        )
+        self.assertTrue(result)
+        self.assertEqual(len(runs), 1)
 
     def test_property_with_single_run(self):
         """Test property with single run."""

@@ -81,6 +81,7 @@ class Property:
     ):
         self.property_func = property_func
         self.num_runs = self._validate_num_runs(num_runs)
+        self._run_until_timeout = self.num_runs == 0
         self.seed = seed
         self.examples = examples or []
         self.max_duration_ms = self._validate_max_duration_ms(max_duration_ms)
@@ -110,8 +111,14 @@ class Property:
         ]
 
     def set_num_runs(self, num_runs: int) -> "Property":
-        """Set the number of random test runs and return self for chaining."""
+        """Set random runs; ``0`` runs until a positive duration expires."""
         self.num_runs = self._validate_num_runs(num_runs)
+        self._run_until_timeout = self.num_runs == 0
+        return self
+
+    def set_run_until_timeout(self) -> "Property":
+        """Run generated cases until the configured positive duration expires."""
+        self._run_until_timeout = True
         return self
 
     def set_seed(self, seed: Optional[Union[str, int]]) -> "Property":
@@ -399,9 +406,16 @@ class Property:
 
         try:
             # Then run random tests
+            if self._run_until_timeout and (
+                self.max_duration_ms is None or self.max_duration_ms <= 0
+            ):
+                raise ValueError(
+                    "set_num_runs(0) / set_run_until_timeout requires a positive "
+                    "max_duration_ms"
+                )
             start_time = time.monotonic()
             run = 0
-            while run < self.num_runs:
+            while self._run_until_timeout or run < self.num_runs:
                 if self.max_duration_ms is not None:
                     elapsed_ms = (time.monotonic() - start_time) * 1000
                     if elapsed_ms >= self.max_duration_ms:

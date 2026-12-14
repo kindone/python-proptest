@@ -92,7 +92,8 @@ Most options are keyword arguments of the factory functions (and of `StatefulPro
 
 | Option | Meaning |
 |---|---|
-| `num_runs` (default 100) | Number of action sequences to try |
+| `num_runs` (default 100) | Number of action sequences to try. `0` runs until a positive duration expires. |
+| `max_duration_ms` / `set_max_duration_ms(ms)` | Wall-clock budget for starting generated action sequences. |
 | `max_actions` (default 100) | Each sequence has between 1 and `max_actions` actions |
 | `seed` | Seed for reproducible runs (`int` or `str`) |
 | `post_check` / `set_post_check(fn)` | Called after all actions (and worker threads) finish, as `fn(state)` or `fn(state, model)` depending on how many positional parameters it declares; raise to fail |

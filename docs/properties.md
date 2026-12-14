@@ -21,7 +21,9 @@ Properties define the expected behavior of your code over a range of inputs. For
     prop.set_num_runs(200).for_all(Gen.int(min_value=0, max_value=100), Gen.int(min_value=0, max_value=100))
     ```
 
-*   **`property.set_num_runs(n: int)`**: Configures the number of random test cases to execute when `for_all` is called on a `Property` instance. Returns the `Property` instance for chaining.
+*   **`property.set_num_runs(n: int)`**: Configures the number of random test cases to execute when `for_all` is called on a `Property` instance. `0` runs until a positive `max_duration_ms` expires; negative values are rejected. Returns the `Property` instance for chaining.
+
+*   **`property.set_run_until_timeout()`**: Readable alias for `set_num_runs(0)`. A positive duration configured through `set_max_duration_ms(...)` is required.
 
 *   **`property.set_seed(seed: str | int | None)`**: Sets the random seed and recreates the runner's RNG for reproducible generation. Returns the `Property` instance for chaining.
 

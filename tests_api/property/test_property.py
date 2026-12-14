@@ -196,16 +196,23 @@ class TestPropertyModule(unittest.TestCase):
         )
         self.assertTrue(result)
 
-    def test_property_with_zero_runs(self):
-        """Zero-run configuration short-circuits while returning success."""
+    def test_zero_runs_explore_until_duration(self):
+        """Zero-run configuration explores generated cases until its duration expires."""
+
+        calls = []
 
         def property_func(x):
+            calls.append(x)
             return True
 
         result = run_for_all(
-            property_func, Gen.int(min_value=0, max_value=100), num_runs=0
+            property_func,
+            Gen.int(min_value=0, max_value=100),
+            num_runs=0,
+            max_duration_ms=20,
         )
         self.assertTrue(result)
+        self.assertGreater(len(calls), 0)
 
     def test_property_with_single_run(self):
         """Single run executes exactly once and returns success."""

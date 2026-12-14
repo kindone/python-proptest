@@ -165,6 +165,19 @@ class TestDecoratorAPI(unittest.TestCase):
         self.assertEqual(len(startup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
         self.assertEqual(len(cleanup_calls), RUN_COUNTS["decorator_lifecycle_settings"])
 
+    def test_decorator_zero_runs_explores_until_duration(self):
+        """Decorator settings pass duration-bounded zero runs to Property."""
+        calls = []
+
+        @for_all(Gen.int())
+        @settings(num_runs=0, max_duration_ms=20)
+        def test_duration_bounded(x: int):
+            calls.append(x)
+            assert isinstance(x, int)
+
+        test_duration_bounded()
+        self.assertGreater(len(calls), 0)
+
     def test_settings_with_invalid_parameter(self):
         """Test @settings rejects unsupported parameters."""
 

@@ -60,7 +60,7 @@ class TestMathProperties(unittest.TestCase):
 ### Parameters
 
 - `*generators`: Variable number of [generators](generators.md) for function arguments
-- `num_runs`: Number of test runs (default: 100)
+- `num_runs`: Number of test runs (default: 100). `0` runs until a positive `max_duration_ms` expires.
 - `seed`: Random seed for reproducibility (default: None)
 - `max_duration_ms`: Optional wall-clock budget for starting random runs
 - `on_startup`: Optional callback before each property evaluation
@@ -213,7 +213,7 @@ def test_with_run_for_all(self, pair):
 ### Parameters
 
 - `*generators`: One or more [generators](generators.md) (when used as decorator, generators come first)
-- `num_runs`: Number of test runs (default: 100)
+- `num_runs`: Number of test runs (default: 100). `0` runs until a positive `max_duration_ms` expires.
 - `seed`: Random seed for reproducibility (default: None)
 - `max_duration_ms`: Optional wall-clock budget for starting random runs
 - `on_startup`: Optional callback before each property evaluation
@@ -326,7 +326,7 @@ def test_property(x: int, s: str):
 
 ### Parameters
 
-- `num_runs`: Number of test runs (overrides @for_all default)
+- `num_runs`: Number of test runs (overrides @for_all default). `0` runs until a positive `max_duration_ms` expires.
 - `seed`: Random seed for reproducibility (overrides @for_all default)
 - `max_duration_ms`: Optional wall-clock budget for starting random runs
 - `on_startup`: Optional callback before each property evaluation
