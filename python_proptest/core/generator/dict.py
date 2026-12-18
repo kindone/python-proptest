@@ -3,9 +3,10 @@ and element-wise strategies aligned with cppproptest's map shrinking."""
 
 from typing import Dict, TypeVar
 
+from ..shrinker import Shrinkable
+from ..shrinker.list import shrink_dict
 from .base import Generator, Random
 from .distinct import generate_distinct
-from ..shrinker.list import shrink_dict
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -37,5 +38,7 @@ class DictGenerator(Generator[Dict[T, U]]):
         key_shrinkables = generate_distinct(
             rng, self.key_generator, size, lambda value: value, "dictionary keys"
         )
-        value_shrinkables = [self.value_generator.generate(rng) for _ in key_shrinkables]
+        value_shrinkables = [
+            self.value_generator.generate(rng) for _ in key_shrinkables
+        ]
         return shrink_dict(key_shrinkables, value_shrinkables, self.min_size)
