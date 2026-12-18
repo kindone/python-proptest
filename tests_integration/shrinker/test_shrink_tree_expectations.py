@@ -305,9 +305,7 @@ class TestStringShrinkTreeExpectations(unittest.TestCase):
         )
         self.assertIsNotNone(ab_shrink, "Should have 'ab' shrink")
         ab_child_values = {s["value"] for s in ab_shrink["shrinks"]}
-        self.assertEqual(
-            ab_child_values, {"", "b"}, "'ab' should shrink to '' and 'b'"
-        )
+        self.assertEqual(ab_child_values, {"", "b"}, "'ab' should shrink to '' and 'b'")
 
     def test_string_shrink_tree_serialization_consistency(self):
         """Test that string shrink tree serialization is consistent."""

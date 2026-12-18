@@ -4,10 +4,10 @@ Generator for set types.
 
 from typing import Set, TypeVar
 
-from .base import Generator, Random
-from .distinct import generate_distinct
 from ..shrinker import Shrinkable
 from ..shrinker.list import shrink_set
+from .base import Generator, Random
+from .distinct import generate_distinct
 
 T = TypeVar("T")
 

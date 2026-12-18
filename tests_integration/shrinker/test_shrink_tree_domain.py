@@ -19,7 +19,12 @@ from python_proptest import Gen, for_all
 from python_proptest.core.shrinker import Shrinkable
 from python_proptest.core.shrinker.list import shrink_dict
 from python_proptest.core.stream import Stream
-from tests_api.support.profiles import RANDOM_SEEDS, RUN_COUNTS, SAMPLE_COUNTS, seeded_random
+from tests_api.support.profiles import (
+    RANDOM_SEEDS,
+    RUN_COUNTS,
+    SAMPLE_COUNTS,
+    seeded_random,
+)
 
 
 def check_shrink_tree_domain(
@@ -284,6 +289,7 @@ class TestListShrinkTreeDomain(unittest.TestCase):
             # All shrinks must have elements in [1, 10]
             def check_list_domain(lst):
                 return all(1 <= x <= 10 for x in lst)
+
             check_shrink_tree_domain(
                 shrinkable,
                 check_list_domain,
@@ -343,7 +349,9 @@ class TestUniqueContainerShrinkTreeDomain(unittest.TestCase):
         Gen.int(min_value=0, max_value=2**31 - 1),
         num_runs=RUN_COUNTS["shrink_tree_domain"],
     )
-    def test_generated_dictionaries_preserve_minimum_size_throughout_the_tree(self, seed):
+    def test_generated_dictionaries_preserve_minimum_size_throughout_the_tree(
+        self, seed
+    ):
         generator = Gen.dict(
             Gen.str(min_length=1, max_length=4),
             Gen.int(min_value=0, max_value=20),
@@ -364,7 +372,9 @@ class TestUniqueContainerShrinkTreeDomain(unittest.TestCase):
             min_size=2,
         )
 
-        check_shrink_tree_domain(root, lambda value: len(value) >= 2, "dictionary minimum size 2")
+        check_shrink_tree_domain(
+            root, lambda value: len(value) >= 2, "dictionary minimum size 2"
+        )
 
 
 if __name__ == "__main__":

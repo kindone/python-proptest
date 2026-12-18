@@ -80,7 +80,9 @@ def shrink_element_wise(
                 new_array[i + from_pos] = Shrinkable(ancestor_array[i + from_pos].value)
                 new_elem_streams.append(Stream.empty())
             else:
-                new_array[i + from_pos] = elem_streams[i].head()
+                head = elem_streams[i].head()
+                assert head is not None  # stream is non-empty in this branch
+                new_array[i + from_pos] = head
                 new_elem_streams.append(elem_streams[i].tail())
                 nothing_to_do = False
 
@@ -88,9 +90,10 @@ def shrink_element_wise(
             return Stream.empty()
 
         new_shr = Shrinkable(new_array)
-        new_shr = new_shr.with_shrinks(
-            lambda ns=new_shr: shrink_bulk(ns, power, offset)
-        )
+        # Pin the pre-shrink value so the closure does not capture the
+        # reassigned ``new_shr`` (which would recurse infinitely).
+        pinned = new_shr
+        new_shr = new_shr.with_shrinks(lambda: shrink_bulk(pinned, power, offset))
         return Stream(
             new_shr,
             lambda: gen_stream(

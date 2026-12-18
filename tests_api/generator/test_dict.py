@@ -52,7 +52,10 @@ class TestDictGenerator(unittest.TestCase):
         """A constant key generator is rejected instead of weakening the size contract."""
 
         generator = Gen.dict(
-            Gen.just("same"), Gen.just(1), min_size=required_size, max_size=required_size
+            Gen.just("same"),
+            Gen.just(1),
+            min_size=required_size,
+            max_size=required_size,
         )
         with self.assertRaises(PropertyTestError) as context:
             run_for_all(lambda _value: True, generator, num_runs=RUN_COUNTS["tiny"])
