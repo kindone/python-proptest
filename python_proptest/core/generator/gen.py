@@ -86,6 +86,27 @@ class Gen:
         return Gen.str(min_length, max_length, charset)
 
     @staticmethod
+    def regex(pattern: str, flags: int = 0) -> "Generator[str]":
+        """Generate strings that match a regular expression ``pattern``.
+
+        The pattern is parsed with the standard library and mapped onto ordinary
+        combinators, so shrinking is integrated (a failing string shrinks toward
+        a smaller still-matching one).
+
+        Supported: literals, character classes, ``.``, concatenation,
+        alternation, groups and repetition (``? * + {n} {n,} {n,m}``). Unbounded
+        repeats are capped at ``min + 16``; anchors and look-around generate the
+        empty string; backreferences and conditionals raise ``ValueError``.
+
+        Examples:
+            Gen.regex(r"[a-z]{3,6}-\\d+")
+            Gen.regex(r"(foo|bar)\\d*")
+        """
+        from .regex import regex_string
+
+        return regex_string(pattern, flags)
+
+    @staticmethod
     def bool(true_prob: float = 0.5) -> "BoolGenerator":
         """Generate random booleans with specified probability of True.
 

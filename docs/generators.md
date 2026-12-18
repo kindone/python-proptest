@@ -11,6 +11,7 @@ Generators are the foundation of property-based testing in `python-proptest`. Th
 | [`Gen.float()`](#genfloatmin_value-max_value-nan_prob-posinf_prob-neginf_prob)             | Generates floating-point numbers. By default generates only finite values. Can optionally generate `inf`, `-inf`, `nan` with specified probabilities.     | `min_value`, `max_value`, `nan_prob`, `posinf_prob`, `neginf_prob`                              | `Gen.float(min_value=0.0, max_value=1.0, nan_prob=0.01)`                                         |
 | [`Gen.int()`](#genintmin_value-max_value)  | Generates integers in the range `[min_value, max_value]`.                   | `min_value`, `max_value`                                       | `Gen.int(min_value=0, max_value=10)`                                 |
 | [`Gen.str()`](#genstrmin_length-max_length-charset)  | Generates strings with customizable charset.                          | `min_length` (def: 0), `max_length` (def: 20), `charset` (def: lowercase letters)        | `Gen.str(min_length=0, max_length=5, charset="abc")`                                    |
+| [`Gen.regex(pattern)`](#genregexpattern-flags)  | Generates strings matching a regular expression (shrinks integrated).    | `pattern`, `flags` (def: 0)        | `Gen.regex(r"[a-z]{3,6}-\d+")`                               |
 | [`Gen.ascii_string(...)`](#genascii_stringmin_length-max_length)    | Generates strings containing only ASCII chars (0-127).          | `min_length` (def: 0), `max_length` (def: 10)        | `Gen.ascii_string(min_length=1, max_length=8)`                               |
 | [`Gen.unicode_string(...)`](#genunicode_stringmin_length-max_length)  | Generates strings containing Unicode chars.                     | `min_length` (def: 0), `max_length` (def: 10)        | `Gen.unicode_string(min_length=1, max_length=8)`                             |
 | [`Gen.printable_ascii_string(...)`](#genprintable_ascii_stringmin_length-max_length) | Generates strings containing only printable ASCII chars.  | `min_length` (def: 0), `max_length` (def: 10)        | `Gen.printable_ascii_string(min_length=5, max_length=5)`                      |
@@ -202,6 +203,53 @@ Gen.str(charset=Gen.int(65, 90))  # A-Z via codepoints [65, 90]
 - Testing with specific character sets (e.g., only digits, only uppercase)
 
 **See Also:** [`Gen.ascii_string()`](#genascii_stringmin_length-max_length), [`Gen.unicode_string()`](#genunicode_stringmin_length-max_length), [`Gen.printable_ascii_string()`](#genprintable_ascii_stringmin_length-max_length)
+
+### `Gen.regex(pattern, flags)`
+
+Generates strings that **match** a regular expression. The pattern is parsed
+with the standard library and mapped onto ordinary combinators (`Gen.one_of`,
+`Gen.interval`, `Gen.list`, `Gen.tuple`, `.map`), so **shrinking is integrated
+for free**: a counterexample minimizes toward fewer repetitions, earlier
+alternation branches, and lower code points, exactly like any other generator.
+`Gen.regex(pattern)` is an alias.
+
+**Parameters:**
+- `pattern` (str): A regular expression, as accepted by the [`re`](https://docs.python.org/3/library/re.html) module.
+- `flags` (int, default: 0): Optional `re` flags baked into the parsed pattern.
+
+**Examples:**
+```python
+# A lowercase word followed by a dash and digits
+Gen.regex(r"[a-z]{3,6}-\d+")
+
+# Alternation and optional repetition
+Gen.regex(r"(foo|bar)\d*")
+
+# An email-like pattern
+Gen.regex(r"[a-z]+@[a-z]+\.(com|org)")
+```
+
+**Supported constructs:** literals, character classes (ranges, negation,
+shorthands `\d \w \s` and their complements), `.`, concatenation, alternation,
+capturing and non-capturing groups, and repetition (`? * + {n} {n,} {n,m}`).
+
+**Limitations:**
+- An **unbounded** repetition (`*`, `+`, `{n,}`) is capped at `n + 16`
+  repetitions (`REGEX_UNBOUNDED_REPEAT_MAX`) so generation always terminates and
+  counterexamples stay small.
+- **Anchors and look-around** (`^ $ \b \B (?=...) (?<=...)`) generate the empty
+  string; the result is not guaranteed to satisfy the assertion in context.
+- **Backreferences** (`(...)\1`) and **conditionals** (`(?(id)yes|no)`) are not
+  supported and raise `ValueError`, as does an invalid pattern.
+- `.`, negated classes and `\D \W \S` draw from printable ASCII (`0x20`–`0x7E`)
+  minus the excluded code points.
+
+**Use Cases:**
+- Generating structured identifiers (SKUs, phone numbers, email addresses)
+- Testing parsers and validators against inputs they must accept
+- Fuzzing format-constrained fields with integrated shrinking
+
+**See Also:** [`Gen.str()`](#genstrmin_length-max_length), [`Gen.unicode_string()`](#genunicode_stringmin_length-max_length)
 
 ### `Gen.ascii_string(min_length, max_length)`
 
