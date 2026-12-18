@@ -86,6 +86,7 @@ python-proptest provides two main approaches for property-based testing:
 - [`Gen.ascii_string(min_length, max_length)`](generators.md#genascii_stringmin_length-max_length) - ASCII strings (0-127)
 - [`Gen.printable_ascii_string(min_length, max_length)`](generators.md#genprintable_ascii_stringmin_length-max_length) - Printable ASCII strings (32-126)
 - [`Gen.unicode_string(min_length, max_length)`](generators.md#genunicode_stringmin_length-max_length) - Unicode strings
+- [`Gen.regex(pattern, flags)`](generators.md#genregexpattern-flags) - Strings matching a regular expression (shrinking integrated)
 - [`Gen.ascii_char()`](generators.md#genascii_char) - ASCII character codes (0-127)
 - [`Gen.unicode_char()`](generators.md#genunicode_char) - Unicode character codes (avoiding surrogate pairs)
 - [`Gen.printable_ascii_char()`](generators.md#genprintable_ascii_char) - Printable ASCII character codes (32-126)

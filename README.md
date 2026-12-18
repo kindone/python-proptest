@@ -117,6 +117,7 @@ test_complex_math_property()
 - **🎲 Automatic Randomization**: Each test method automatically runs with 100+ randomly generated inputs
 - **🔍 Automatic Shrinking**: When tests fail, python-proptest finds minimal counterexamples
 - **📊 Comprehensive Generators**: Built-in generators for primitives, collections, and complex data structures
+- **🔤 Regex-Based Strings**: `Gen.regex(pattern)` generates strings matching a regular expression, with integrated shrinking
 - **🔧 Powerful Combinators**: Transform and combine generators to create sophisticated test data
 - **🏗️ Stateful Testing**: Test systems with internal state using action sequences
 - **🎯 Reproducible Tests**: Support for seeds to make tests deterministic
@@ -148,6 +149,19 @@ def test_string_concatenation(s1: str, s2: str):
     assert len(result) == len(s1) + len(s2)
     assert result.startswith(s1)
     assert result.endswith(s2)
+```
+
+Use `Gen.regex(pattern)` to generate inputs that must match a specific format
+(it shrinks like any other generator):
+
+```python
+import re
+from python_proptest import for_all, Gen
+
+# Every generated string is a valid product code, e.g. "ABD-7421"
+@for_all(Gen.regex(r"[A-Z]{3}-\d{4}"))
+def test_product_code_is_accepted(code: str):
+    assert re.fullmatch(r"[A-Z]{3}-\d{4}", code)
 ```
 
 ### Testing with Dependent Generators
@@ -262,6 +276,7 @@ def test_stack_operations():
 - [`Gen.ascii_string(min_length, max_length)`](docs/generators.md#genascii_stringmin_length-max_length) - ASCII strings (0-127)
 - [`Gen.printable_ascii_string(min_length, max_length)`](docs/generators.md#genprintable_ascii_stringmin_length-max_length) - Printable ASCII strings (32-126)
 - [`Gen.unicode_string(min_length, max_length)`](docs/generators.md#genunicode_stringmin_length-max_length) - Unicode strings
+- [`Gen.regex(pattern, flags)`](docs/generators.md#genregexpattern-flags) - Strings matching a regular expression (shrinking integrated)
 - [`Gen.ascii_char()`](docs/generators.md#genascii_char) - ASCII character codes (0-127)
 - [`Gen.unicode_char()`](docs/generators.md#genunicode_char) - Unicode character codes (avoiding surrogate pairs)
 - [`Gen.printable_ascii_char()`](docs/generators.md#genprintable_ascii_char) - Printable ASCII character codes (32-126)
